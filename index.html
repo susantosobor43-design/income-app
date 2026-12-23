@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Income App</title>
+<style>
+  :root {
+    --gold: #D4AF37;
+    --gold-dark: #9C7A1E;
+    --gold-light: #F5D77A;
+    --ink: #1E1B12;
+    --ink-soft: #5A5442;
+    --card: #FFFDF5;
+    --wallet-red: #D32F2F;
+    --wallet-red-dark: #B71C1C;
+    --wallet-red-soft: #FFEBEE;
+    --wallet-red-border: #EF9A9A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif; }
+  html, body { height: 100%; background: var(--gold); color: var(--ink); overflow: hidden; }
+  #app { max-width: 480px; height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; background: linear-gradient(180deg, #F9E7A8 0%, #E8C664 45%, #D4AF37 100%); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(0,0,0,0.25); }
+  .hidden { display: none !important; }
+
+  .auth-wrap { flex: 1; overflow-y: auto; padding: 24px 20px; display: flex; flex-direction: column; }
+  .center-wrap { justify-content: center; }
+  .logo-box { display: flex; flex-direction: column; align-items: center; margin-bottom: 14px; }
+  .logo-circle { width: 86px; height: 86px; border-radius: 50%; background: linear-gradient(135deg, #FFF3C4, #D4AF37); border: 2px solid var(--gold-dark); box-shadow: 0 6px 14px rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; }
+  .logo-circle.small { width: 64px; height: 64px; }
+  .logo-circle.medium { width: 78px; height: 78px; }
+  .logo-circle svg { width: 55%; height: 55%; stroke: var(--gold-dark); }
+  .logo-text { margin-top: 6px; font-weight: 900; letter-spacing: 4px; color: var(--gold-dark); font-size: 15px; }
+  .auth-title { text-align: center; font-size: 24px; font-weight: 900; color: var(--ink); }
+  .auth-sub { text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 4px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1.2px solid var(--gold); border-radius: 18px; padding: 16px; box-shadow: 0 6px 12px rgba(0,0,0,0.12); }
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.2px solid var(--gold); background: #FFFFFF; font-size: 14px; color: var(--ink); outline: none; }
+  .field input:focus, .field select:focus { border-color: var(--gold-dark); box-shadow: 0 0 0 2px rgba(212,175,55,0.25); }
+  .btn { width: 100%; padding: 13px; border: none; border-radius: 14px; background: var(--gold-dark); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+  .btn-outline { background: transparent; color: var(--gold-dark); border: 1.5px solid var(--gold-dark); box-shadow: none; }
+  .btn-green { background: #1B7F3A; }
+  .link-btn { background: none; border: none; color: var(--ink); font-weight: 700; font-size: 13px; text-align: center; width: 100%; margin-top: 12px; cursor: pointer; text-decoration: underline; }
+  .error-msg { color: #B00020; font-size: 13px; font-weight: 700; text-align: center; margin-top: 10px; min-height: 18px; }
+  .pay-topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .back-btn { background: var(--card); border: 1.5px solid var(--gold-dark); border-radius: 12px; padding: 8px 12px; font-weight: 800; color: var(--gold-dark); cursor: pointer; font-size: 13px; }
+  .pay-title { font-size: 18px; font-weight: 900; color: var(--ink); }
+  .pay-number-box { display: flex; align-items: center; justify-content: space-between; background: #FFF3C4; border: 1.2px dashed var(--gold-dark); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .pay-number-box .num { font-size: 16px; font-weight: 900; color: var(--gold-dark); }
+  .copy-btn { background: var(--gold-dark); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+
+  #homeScreen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .top-bar { display: flex; align-items: center; padding: 10px 14px 6px; gap: 10px; flex-shrink: 0; }
+  .avatar-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--card); border: 1.5px solid var(--gold-dark); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--gold-dark); font-size: 18px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); flex-shrink: 0; }
+  .app-name { font-weight: 900; font-size: 15px; color: var(--ink); }
+  .coin-pill { margin-left: auto; background: var(--card); border: 1.2px solid var(--gold-dark); border-radius: 30px; padding: 6px 10px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .coin-pill .divider { width: 1px; height: 12px; background: var(--gold); }
+  .coin-pill svg { width: 15px; height: 15px; stroke: var(--gold-dark); }
+
+  .content-area { flex: 1; overflow-y: auto; padding: 4px 14px 24px; min-height: 0; }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; }
+  .page-title { text-align: center; font-size: 19px; font-weight: 900; margin: 8px 0 12px; }
+  .section-title { font-weight: 900; font-size: 15px; margin-bottom: 8px; }
+  .muted { color: var(--ink-soft); font-size: 12px; }
+  .progress-bar { height: 10px; background: #EFE4C2; border-radius: 10px; overflow: hidden; margin: 10px 0 14px; }
+  .progress-fill { height: 100%; background: var(--gold-dark); border-radius: 10px; transition: width 0.3s; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .stat-box { flex: 1; background: #FFF3C4; border: 1px solid var(--gold); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .stat-box .val { font-weight: 900; font-size: 15px; }
+  .stat-box .lbl { font-size: 11px; color: var(--ink-soft); }
+
+  .system-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .system-option { background: var(--card); border: 1.8px solid var(--opt-border, var(--gold)); border-radius: 16px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.14); transition: transform 0.1s; }
+  .system-option:active { transform: scale(0.97); }
+  .system-option .opt-icon { width: 46px; height: 46px; border-radius: 14px; background: var(--opt-bg, #FFF3C4); display: flex; align-items: center; justify-content: center; border: 1px solid var(--opt-border, var(--gold)); }
+  .system-option .opt-icon svg { width: 24px; height: 24px; stroke: var(--opt-color, var(--gold-dark)); }
+  .system-option .opt-title { font-size: 13.5px; font-weight: 900; color: var(--opt-color, var(--ink)); }
+  .system-option .opt-sub { font-size: 11px; color: var(--ink-soft); }
+
+  .opt-blue   { --opt-color: #1565C0; --opt-bg: #E3F2FD; --opt-border: #64B5F6; }
+  .opt-purple { --opt-color: #6A1B9A; --opt-bg: #F3E5F5; --opt-border: #BA68C8; }
+  .opt-red    { --opt-color: #D32F2F; --opt-bg: #FFEBEE; --opt-border: #EF5350; }
+  .opt-teal   { --opt-color: #00796B; --opt-bg: #E0F2F1; --opt-border: #4DB6AC; }
+  .opt-orange { --opt-color: #E65100; --opt-bg: #FFF3E0; --opt-border: #FFB74D; }
+  .opt-green  { --opt-color: #2E7D32; --opt-bg: #E8F5E9; --opt-border: #81C784; }
+
+  .contact-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .contact-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 8px; border-radius: 14px; color: #fff; font-weight: 900; font-size: 13.5px; text-decoration: none; cursor: pointer; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+  .contact-btn svg { width: 22px; height: 22px; fill: #fff; }
+  .btn-telegram { background: #229ED9; }
+  .btn-whatsapp { background: #25D366; }
+
+  .task-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+  .task-icon { width: 38px; height: 38px; border-radius: 10px; background: #E3F2FD; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .task-icon svg { width: 20px; height: 20px; stroke: #1565C0; }
+  .soon { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--gold-dark); }
+  hr.gold-hr { border: none; border-top: 1px solid var(--gold); margin: 10px 0; }
+
+  .plan-card { margin-bottom: 12px; }
+  .plan-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .plan-name { font-size: 16px; font-weight: 900; }
+  .plan-price { font-size: 17px; font-weight: 900; color: var(--gold-dark); }
+  .bullet { display: flex; gap: 8px; font-size: 13px; line-height: 1.55; margin-bottom: 7px; }
+  .bullet svg { width: 17px; height: 17px; stroke: var(--gold-dark); flex-shrink: 0; margin-top: 2px; }
+
+  .active-sub-card { background: linear-gradient(135deg, #FFF8DC, #F5D77A); border: 2px solid var(--gold-dark); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 14px rgba(0,0,0,0.18); }
+  .active-sub-badge { display: inline-block; background: var(--gold-dark); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 20px; margin-bottom: 8px; }
+  .claim-big-btn { background: #1B7F3A; color: #fff; font-size: 16px; font-weight: 900; padding: 14px; border-radius: 14px; border: none; width: 100%; margin-top: 10px; cursor: pointer; box-shadow: 0 4px 12px rgba(27,127,58,0.35); }
+  .claim-big-btn:disabled { background: #8A8A8A; box-shadow: none; opacity: 0.75; }
+
+  #tab-wallet .card { border-color: var(--wallet-red-border); }
+  #tab-wallet .section-title { color: var(--wallet-red-dark); }
+  #tab-wallet .btn { background: var(--wallet-red); box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3); }
+  #tab-wallet .btn:disabled { background: #C9A9A9; box-shadow: none; }
+  #tab-wallet .stat-box { background: var(--wallet-red-soft); border-color: var(--wallet-red-border); }
+  #tab-wallet .stat-box .val { color: var(--wallet-red-dark); }
+  .wallet-balance-text { color: var(--wallet-red) !important; }
+
+  .bottom-nav { display: flex; background: #2B2111; border-radius: 22px 22px 0 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 14px rgba(0,0,0,0.35); flex-shrink: 0; gap: 4px; }
+  .nav-item { flex: 1; background: rgba(255,255,255,0.06); border: none; color: rgba(255,255,255,0.75); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 14px; cursor: pointer; font-size: 11px; font-weight: 700; transition: all 0.2s; }
+  .nav-item svg { width: 22px; height: 22px; stroke: currentColor; }
+  .nav-item[data-tab="task"].active { background: #1E88E5; color: #fff; font-weight: 900; box-shadow: 0 3px 10px rgba(30,136,229,0.5); }
+  .nav-item[data-tab="detail"].active { background: #00897B; color: #fff; font-weight: 900; box-shadow: 0 3px 10px rgba(0,137,123,0.5); }
+  .nav-item[data-tab="sub"].active { background: #8E24AA; color: #fff; font-weight: 900; box-shadow: 0 3px 10px rgba(142,36,170,0.5); }
+  .nav-item[data-tab="wallet"].active { background: #D32F2F; color: #fff; font-weight: 900; box-shadow: 0 3px 10px rgba(211,47,47,0.55); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal { width: 100%; max-width: 400px; background: var(--card); border: 1.5px solid var(--gold); border-radius: 20px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); max-height: 85vh; overflow-y: auto; }
+  .modal h3 { font-size: 17px; font-weight: 900; margin-bottom: 10px; color: var(--ink); }
+  .modal-body { font-size: 13.5px; line-height: 1.65; color: var(--ink-soft); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-actions .btn { margin-top: 0; }
+
+  #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px); background: rgba(30,27,18,0.94); color: #fff; padding: 10px 18px; border-radius: 30px; font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 400; max-width: 90vw; text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .profile-row { display: flex; align-items: center; padding: 10px 0; font-size: 13.5px; }
+  .profile-row .lbl { color: var(--ink-soft); }
+  .profile-row .val { margin-left: auto; font-weight: 800; text-align: right; max-width: 60%; word-break: break-word; }
+  .txn-item { display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; border-bottom: 1px dashed var(--gold); }
+  .txn-item:last-child { border-bottom: none; }
+  .pending-pay-card { background: #FFF3CD; border: 1.5px solid #FF9800; border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 12.5px; }
+  .rejected-pay-card { background: #FDECEA; border: 1.5px solid #B00020; border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 12.5px; }
+
+  .chat-box { max-height: 220px; overflow-y: auto; background: #F7F1DE; border: 1px solid var(--gold); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+  .chat-msg { padding: 7px 10px; border-radius: 12px; margin-bottom: 8px; font-size: 12.5px; max-width: 85%; line-height: 1.45; word-break: break-word; }
+  .chat-msg.user { background: var(--gold-dark); color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+  .chat-msg.admin { background: #fff; color: var(--ink); border: 1px solid var(--gold); margin-right: auto; border-bottom-left-radius: 2px; }
+  .chat-time { font-size: 10px; opacity: 0.75; margin-top: 3px; display: block; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- লগইন -->
+  <div id="loginScreen" class="auth-wrap center-wrap">
+    <div class="logo-box">
+      <div class="logo-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+          <polyline points="17 6 23 6 23 12"></polyline>
+        </svg>
+      </div>
+      <div class="logo-text">INCOME</div>
+    </div>
+    <div class="auth-title">স্বাগতম</div>
+    <div class="auth-sub">লগইন করে ইনকাম শুরু করুন</div>
+    <div class="card">
+      <div class="field"><label>ইমেইল</label><input id="loginEmail" type="email" placeholder="example@mail.com"></div>
+      <div class="field"><label>পাসওয়ার্ড</label><input id="loginPass" type="password" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+    </div>
+    <div id="loginError" class="error-msg"></div>
+    <button class="btn" onclick="handleLogin()">লগইন</button>
+    <button class="link-btn" onclick="showScreen('signupScreen')">অ্যাকাউন্ট নেই? সাইন আপ করুন</button>
+  </div>
+
+  <!-- সাইনআপ -->
+  <div id="signupScreen" class="auth-wrap hidden">
+    <div class="logo-box">
+      <div class="logo-circle small">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+          <polyline points="17 6 23 6 23 12"></polyline>
+        </svg>
+      </div>
+      <div class="logo-text">INCOME</div>
+    </div>
+    <div class="auth-title">নতুন অ্যাকাউন্ট</div>
+    <div style="height:14px"></div>
+    <div class="card">
+      <div class="field"><label>নাম</label><input id="signupName" type="text" placeholder="আপনার নাম"></div>
+      <div class="field"><label>ইমেইল</label><input id="signupEmail" type="email" placeholder="example@mail.com"></div>
+      <div class="field"><label>মোবাইল নম্বর</label><input id="signupPhone" type="tel" placeholder="01XXXXXXXXX"></div>
+      <div class="field"><label>পাসওয়ার্ড</label><input id="signupPass" type="password" placeholder="কমপক্ষে ৪ অক্ষর"></div>
+    </div>
+    <div id="signupError" class="error-msg"></div>
+    <button class="btn" onclick="handleSignup()">সাইন আপ</button>
+    <div class="muted" style="text-align:center; margin-top:6px;">সাইন আপ করলে ১০০ কয়েন বোনাস পাবেন 🎁</div>
+    <button class="link-btn" onclick="showScreen('loginScreen')">আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন</button>
+  </div>
+
+  <!-- পেমেন্ট -->
+  <div id="paymentScreen" class="auth-wrap hidden">
+    <div class="pay-topbar">
+      <button class="back-btn" onclick="backFromPayment()">← ফিরে যান</button>
+      <div class="pay-title">পেমেন্ট সিস্টেম</div>
+    </div>
+    <div id="paymentPlanInfo" class="card" style="margin-bottom:12px;"></div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="section-title">ধাপ ১: টাকা পাঠান (Send Money)</div>
+      <div class="muted" style="margin-bottom:10px;">নিচের যেকোনো একটি নম্বরে <b id="payAmountText">৳০</b> সেন্ড মানি (Send Money) করুন:</div>
+      <div class="pay-number-box">
+        <div><div style="font-size:11px; font-weight:800; color:var(--ink-soft);">bKash (পার্সোনাল)</div><div class="num" id="bkashNum">01700000000</div></div>
+        <button class="copy-btn" onclick="copyPayNum('bkashNum')">কপি</button>
+      </div>
+      <div class="pay-number-box">
+        <div><div style="font-size:11px; font-weight:800; color:var(--ink-soft);">Nagad (পার্সোনাল)</div><div class="num" id="nagadNum">01800000000</div></div>
+        <button class="copy-btn" onclick="copyPayNum('nagadNum')">কপি</button>
+      </div>
+      <div class="pay-number-box" style="margin-bottom:0;">
+        <div><div style="font-size:11px; font-weight:800; color:var(--ink-soft);">Rocket</div><div class="num" id="rocketNum">01900000000</div></div>
+        <button class="copy-btn" onclick="copyPayNum('rocketNum')">কপি</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">ধাপ ২: পেমেন্ট ও ট্রানজেকশন তথ্য</div>
+      <div id="trxRuleNote" class="muted" style="margin-bottom:10px;">
+        <b>নিয়ম:</b> পেমেন্ট মাধ্যম সিলেক্ট করলে সেই ওয়ালেট অনুযায়ী TrxID-এর দৈর্ঘ্য স্বয়ংক্রিয়ভাবে বসে যাবে।
+      </div>
+      <div class="field">
+        <label>A. যে নম্বর দিয়ে টাকা পাঠিয়েছেন (১১ ডিজিট)</label>
+        <input id="senderPhoneInput" type="tel" maxlength="11" placeholder="01XXXXXXXXX">
+      </div>
+      <div class="field">
+        <label>B. পেমেন্ট মাধ্যম সিলেক্ট করুন</label>
+        <select id="payMethodSelect" onchange="onPayMethodChange()">
+          <option value="bKash">bKash (বিকাশ)</option>
+          <option value="Nagad">Nagad (নগদ)</option>
+          <option value="Rocket">Rocket (রকেট)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label id="trxIdLabel">C. ট্রানজেকশন আইডি (TrxID — ঠিক ১০ অক্ষর)</label>
+        <input id="trxIdInput" type="text" maxlength="10" placeholder="যেমন: 8N7A9B2C1D"
+               style="text-transform:uppercase; letter-spacing:1px; font-weight:700;"
+               oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+      </div>
+      <div id="paymentError" class="error-msg"></div>
+      <button class="btn btn-green" onclick="submitPaymentTrx()">✅ রিকুয়েস্ট পাঠান (এডমিন যাচাই করবে)</button>
+      <div class="muted" style="margin-top:8px; font-size:11px; text-align:center; line-height:1.5;">
+        রিকুয়েস্ট পাঠালে তা <b>অপেক্ষমাণ</b> থাকবে। এডমিন সঠিক পেলে অনুমোদন করবে, না হলে বাতিল করবে।
+      </div>
+    </div>
+  </div>
+
+  <!-- হোম -->
+  <div id="homeScreen" class="hidden">
+    <div class="top-bar">
+      <div class="avatar-btn" id="topAvatar" onclick="openProfile()">U</div>
+      <div class="app-name">ইনকাম অ্যাপ</div>
+      <div class="coin-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9 8h6M9 12h6M12 8v8"></path></svg>
+        <span id="topCoins">0</span>
+        <div class="divider"></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M16 12h4"></path></svg>
+        <span id="topBalance">৳0</span>
+      </div>
+    </div>
+
+    <div class="content-area">
+
+      <!-- ট্যাব ১: টাস্ক / হোম -->
+      <div id="tab-task" class="tab-page active">
+        <div class="logo-box">
+          <div class="logo-circle medium">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+          </div>
+          <div class="logo-text">INCOME</div>
+        </div>
+
+        <div id="taskSubBanner" class="hidden"></div>
+
+        <div class="section-title">সিস্টেম অপশনসমূহ</div>
+        <div class="system-grid">
+          <div class="system-option opt-blue" onclick="goToTab('task')">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>
+            <div class="opt-title">অ্যাড টাস্ক সিস্টেম</div><div class="opt-sub">প্রতিদিন ১০ অ্যাড দেখুন</div>
+          </div>
+          <div class="system-option opt-purple" onclick="goToTab('sub')">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"></path></svg></div>
+            <div class="opt-title">সাবস্ক্রিপশন সিস্টেম</div><div class="opt-sub">মাসিক প্যাকেজ কিনুন</div>
+          </div>
+          <div class="system-option opt-red" onclick="goToTab('wallet')">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M16 12h4"></path></svg></div>
+            <div class="opt-title">ডিজিটাল ওয়ালেট</div><div class="opt-sub">কয়েন থেকে টাকা</div>
+          </div>
+          <div class="system-option opt-teal" onclick="goToTab('detail')">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line></svg></div>
+            <div class="opt-title">টাস্ক বিস্তারিত</div><div class="opt-sub">নিয়ম ও গাইডলাইন</div>
+          </div>
+          <div class="system-option opt-orange" onclick="openProfile()">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
+            <div class="opt-title">একাউন্ট প্রোফাইল</div><div class="opt-sub">তথ্য ও লগআউট</div>
+          </div>
+          <div class="system-option opt-green" onclick="openLiveChat()">
+            <div class="opt-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
+            <div class="opt-title">লাইভ চ্যাট সিস্টেম</div><div class="opt-sub">সরাসরি সাপোর্ট</div>
+          </div>
+        </div>
+
+        <div class="section-title">যোগাযোগ ও কমিউনিটি</div>
+        <div class="contact-row">
+          <button class="contact-btn btn-telegram" onclick="openTelegramGroup()">
+            <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+            <span>Telegram গ্রুপ</span>
+          </button>
+          <button class="contact-btn btn-whatsapp" onclick="openWhatsApp()">
+            <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+            <span>WhatsApp</span>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="task-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div>
+            <div style="flex:1;">
+              <div class="section-title" style="margin:0;">প্রতিদিনের অ্যাড টাস্ক</div>
+              <div class="muted">প্রতি বিজ্ঞাপন দেখে ৫ কয়েন</div>
+            </div>
+            <div style="font-weight:900; color:#1565C0;" id="adCountText">0/10</div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="adProgress" style="width:0%; background:#1565C0;"></div></div>
+          <button class="btn" id="watchAdBtn" style="margin-top:0; background:#1565C0;" onclick="watchAd()">▶ বিজ্ঞাপন দেখুন</button>
+        </div>
+      </div>
+
+      <!-- ট্যাব ২: বিস্তারিত -->
+      <div id="tab-detail" class="tab-page">
+        <div class="page-title" style="color:#00796B;">টাস্কের বিস্তারিত</div>
+        <div class="card">
+          <div class="section-title" style="color:#00796B;">কীভাবে ইনকাম করবেন?</div>
+          <div class="bullet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00796B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span>প্রতিদিন সর্বোচ্চ <b>১০টি</b> বিজ্ঞাপন দেখতে পারবেন (প্রতি অ্যাডে ৫ কয়েন)।</span>
+          </div>
+          <div class="bullet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00796B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span>মাসিক সাবস্ক্রিপশন প্যাকেজ কিনলে <b>প্রতিদিন নির্দিষ্ট কয়েন</b> পাবেন (৩০ দিন)।</span>
+          </div>
+          <div class="bullet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00796B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span>একাধিক প্যাকেজ একসাথে সক্রিয় থাকলে প্রতিটি প্যাকেজের মেয়াদ আলাদাভাবে চলবে।</span>
+          </div>
+          <div class="bullet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00796B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span>সক্রিয় প্যাকেজের মেয়াদ শেষ না হওয়া পর্যন্ত সেই প্যাকেজ পুনরায় কেনা যাবে না।</span>
+          </div>
+          <div class="bullet" style="margin-bottom:0;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00796B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+            <span><b>TrxID নিয়ম:</b> bKash = ১০ অক্ষর, Nagad = ৮ অক্ষর, Rocket = ১০ অক্ষর।</span>
+          </div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="card">
+          <div class="section-title" style="color:#00796B;">নিয়মাবলী</div>
+          <div class="muted" style="line-height:1.8; font-size:13px;">
+            • একাধিক অ্যাকাউন্ট খুলে প্রতারণা করা যাবে না।<br>
+            • ভিপিএন/বট ব্যবহার করলে অ্যাকাউন্ট বন্ধ হতে পারে।<br>
+            • কয়েন রূপান্তরের সর্বনিম্ন সীমা: <b>১০,০০০ কয়েন</b>।<br>
+            • ন্যূনতম উইথড্র: <b>৳১,০০০</b>।<br>
+            • ভুল TrxID দিলে প্যাকেজ বাতিল হবে ও টাকা ফেরত নীতি প্রযোজ্য নয়।
+          </div>
+        </div>
+      </div>
+
+      <!-- ট্যাব ৩: সাবস্ক্রিপশন -->
+      <div id="tab-sub" class="tab-page">
+        <div class="page-title" style="color:#6A1B9A;">সাবস্ক্রিপশন সিস্টেম</div>
+        <div class="muted" style="text-align:center; margin-bottom:10px;">
+          সক্রিয় প্যাকেজসমূহ: <b id="currentPlanText" style="color:#6A1B9A;">Free</b>
+        </div>
+        <div id="userPaymentStatusContainer"></div>
+        <div id="activeSubContainer"></div>
+        <div class="section-title" style="margin-top:6px; color:#6A1B9A;">মাসিক প্যাকেজসমূহ</div>
+        <div id="plansContainer"></div>
+        <div class="muted" style="font-size:11.5px; line-height:1.5;">
+          নোট: প্রতিটি প্যাকেজের মেয়াদ আলাদা। সক্রিয় প্যাকেজের মেয়াদ শেষ না হওয়া পর্যন্ত সেই প্যাকেজটি আবার কেনা যাবে না।
+        </div>
+      </div>
+
+      <!-- ট্যাব ৪: ওয়ালেট -->
+      <div id="tab-wallet" class="tab-page">
+        <div class="page-title" style="color:var(--wallet-red-dark);">ডিজিটাল ওয়ালেট</div>
+        <div class="card" style="text-align:center; padding:20px; background:#FFF8F8; border-color:var(--wallet-red-border);">
+          <div class="muted">মোট ব্যালেন্স</div>
+          <div class="wallet-balance-text" style="font-size:32px; font-weight:900; margin:4px 0 12px;" id="walletBalance">৳0.00</div>
+          <div class="row">
+            <div class="stat-box"><div class="val" id="walletCoins">0</div><div class="lbl">কয়েন</div></div>
+            <div class="stat-box"><div class="val">১০ হাজার = ৳১০০০</div><div class="lbl">রেট</div></div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div class="section-title">কয়েন থেকে টাকায় রূপান্তর</div>
+          <div class="muted" style="margin-bottom:10px;">সর্বনিম্ন <b>১০,০০০ কয়েন</b> রূপান্তর করা যাবে (এর কম নয়)।</div>
+          <button class="btn" id="convertBtn" style="margin-top:0;" onclick="convertCoins(10000)">১০,০০০ কয়েন → ৳১,০০০</button>
+          <div class="muted" id="convertHint" style="margin-top:8px; font-size:11.5px;"></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div class="section-title">উইথড্র সিস্টেম (টাকা তোলার আবেদন)</div>
+          <div class="muted" style="margin-bottom:10px;">
+            ন্যূনতম উইথড্র: <b>৳১,০০০</b> | আপনার ব্যালেন্স: <b id="wdAvailableBalance" style="color:var(--wallet-red);">৳0.00</b>
+          </div>
+          <div class="field"><label>কত টাকা তুলতে চান? (সর্বনিম্ন ৳১,০০০)</label><input id="wdAmountInput" type="number" min="1000" placeholder="যেমন: 1000"></div>
+          <div class="field">
+            <label>টাকা নেওয়ার মাধ্যম</label>
+            <select id="wdMethodSelect">
+              <option value="bKash">bKash (পার্সোনাল)</option>
+              <option value="Nagad">Nagad (পার্সোনাল)</option>
+              <option value="Rocket">Rocket</option>
+            </select>
+          </div>
+          <div class="field"><label>যে মোবাইল নম্বরে টাকা নিবেন (১১ ডিজিট)</label><input id="wdPhoneInput" type="tel" maxlength="11" placeholder="01XXXXXXXXX"></div>
+          <div id="wdError" class="error-msg"></div>
+          <button class="btn" id="withdrawBtn" onclick="submitWithdrawRequest()">উইথড্র রিকুয়েস্ট পাঠান</button>
+          <div class="muted" style="margin-top:8px; font-size:11px; text-align:center; line-height:1.5;">
+            এডমিন যাচাই করে অনুমোদন করলে আপনার দেওয়া নম্বরে টাকা পাঠানো হবে।
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <div class="section-title">আমার উইথড্র রিকুয়েস্টসমূহ</div>
+          <div id="userWithdrawList" class="muted">এখনো কোনো উইথড্র রিকুয়েস্ট নেই।</div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <div class="section-title">লেনদেনের ইতিহাস (শেষ ২৪ ঘণ্টা)</div>
+          <div id="txnList" class="muted">এখনো কোনো লেনদেন নেই।</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-item active" data-tab="task" onclick="switchTab('task', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+        <span>টাস্ক</span>
+      </button>
+      <button class="nav-item" data-tab="detail" onclick="switchTab('detail', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span>বিস্তারিত</span>
+      </button>
+      <button class="nav-item" data-tab="sub" onclick="switchTab('sub', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"></path></svg>
+        <span>সাবস্ক্রিপশন</span>
+      </button>
+      <button class="nav-item" data-tab="wallet" onclick="switchTab('wallet', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M16 12h4"></path></svg>
+        <span>ওয়ালেট</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// কনফিগ ও স্টোরেজ
+// ============================================================
+const STORAGE_USERS = 'income_app_users_v2';
+const STORAGE_CURRENT = 'income_app_current_v2';
+const STORAGE_SETTINGS = 'income_app_settings_v2';
+const STORAGE_PAYMENTS = 'income_app_payments_v2';
+const STORAGE_WITHDRAWS = 'income_app_withdraws_v2';
+const STORAGE_PLANS = 'income_app_plans_v2';
+const STORAGE_CHATS = 'income_app_chats_v2';
+
+const DAILY_AD_LIMIT = 10;
+const COINS_PER_AD = 5;
+const MIN_CONVERT_COINS = 10000;
+const COINS_PER_TAKA = 10;
+const MIN_WITHDRAW_TAKA = 1000;
+const PHONE_REGEX = /^01[0-9]{9}$/;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+const DEFAULT_PLANS = [
+  { id: 'starter',  name: 'Starter',  price: 100,  dailyCoins: 100,  days: 30 },
+  { id: 'silver',   name: 'Silver',   price: 300,  dailyCoins: 320,  days: 30 },
+  { id: 'gold',     name: 'Gold',     price: 500,  dailyCoins: 550,  days: 30 },
+  { id: 'platinum', name: 'Platinum', price: 1000, dailyCoins: 1200, days: 30 }
+];
+
+let users = {};
+let currentEmail = null;
+let settings = {
+  bkash: '01790288043',
+  nagad: '01874411318',
+  rocket: '017902880434',
+  adminPin: '1234',
+  telegram: 'https://t.me/your_telegram_group',
+  whatsapp: 'https://wa.me/8801790288043'
+};
+let payments = [];
+let withdrawals = [];
+let plans = [];
+let chats = [];
+let selectedPlanIndex = null;
+
+// ============================================================
+// ২৪ ঘণ্টা পর পুরনো ডেটা অটো ডিলিট হেল্পার
+// ============================================================
+function parseBnTimestamp(str) {
+  if (!str) return 0;
+  const bn = {'০':0,'১':1,'২':2,'৩':3,'৪':4,'৫':5,'৬':6,'৭':7,'৮':8,'৯':9};
+  const en = String(str).replace(/[০-৯]/g, d => bn[d]).trim();
+  const m = en.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (!m) return 0;
+  let d = +m[1], mo = +m[2] - 1, y = +m[3];
+  let hh = +m[4], mm = +m[5], ss = +(m[6] || 0);
+  const ap = (m[7] || '').toUpperCase();
+  if (ap === 'PM' && hh < 12) hh += 12;
+  if (ap === 'AM' && hh === 12) hh = 0;
+  return new Date(y, mo, d, hh, mm, ss).getTime();
+}
+
+function getItemTs(item) {
+  if (!item) return 0;
+  if (item.ts) return item.ts;
+  return parseBnTimestamp(item.time);
+}
+
+function cleanupOldData24h() {
+  const now = Date.now();
+  let changed = false;
+
+  // ইউজারদের লেনদেন
+  Object.keys(users).forEach(email => {
+    const u = users[email];
+    if (u && Array.isArray(u.transactions)) {
+      const before = u.transactions.length;
+      u.transactions = u.transactions.filter(t => {
+        const ts = getItemTs(t);
+        if (!ts) return true;
+        return (now - ts) <= ONE_DAY_MS;
+      });
+      if (u.transactions.length !== before) changed = true;
+    }
+  });
+
+  // পেমেন্ট
+  if (Array.isArray(payments)) {
+    const before = payments.length;
+    payments = payments.filter(p => {
+      const ts = getItemTs(p);
+      if (!ts) return true;
+      return (now - ts) <= ONE_DAY_MS;
+    });
+    if (payments.length !== before) changed = true;
+  }
+
+  // উইথড্র
+  if (Array.isArray(withdrawals)) {
+    const before = withdrawals.length;
+    withdrawals = withdrawals.filter(w => {
+      const ts = getItemTs(w);
+      if (!ts) return true;
+      if ((now - ts) > ONE_DAY_MS) {
+        if (w.status === 'pending' && users[w.userEmail]) {
+          users[w.userEmail].balance = (users[w.userEmail].balance || 0) + w.amount;
+        }
+        return false;
+      }
+      return true;
+    });
+    if (withdrawals.length !== before) changed = true;
+  }
+
+  // চ্যাট
+  if (Array.isArray(chats)) {
+    const before = chats.length;
+    chats = chats.filter(c => {
+      const ts = getItemTs(c);
+      if (!ts) return true;
+      return (now - ts) <= ONE_DAY_MS;
+    });
+    if (chats.length !== before) changed = true;
+  }
+
+  if (changed) {
+    saveData();
+    savePayments();
+    saveWithdrawals();
+    saveChats();
+  }
+  return changed;
+}
+
+// ============================================================
+// ওয়ালেট অনুযায়ী TrxID নিয়ম
+// ============================================================
+function getTrxRule(method) {
+  if (method === 'Nagad') {
+    return { len: 8, regex: /^[A-Z0-9]{8}$/, label: '৮ অক্ষর/ডিজিট', example: '8N7A9B2C' };
+  }
+  if (method === 'Rocket') {
+    return { len: 10, regex: /^[A-Z0-9]{10}$/, label: '১০ অক্ষর/ডিজিট', example: '8N7A9B2C1D' };
+  }
+  return { len: 10, regex: /^[A-Z0-9]{10}$/, label: '১০ অক্ষর/ডিজিট', example: '8N7A9B2C1D' };
+}
+
+function onPayMethodChange() {
+  const methodEl = document.getElementById('payMethodSelect');
+  const trxEl = document.getElementById('trxIdInput');
+  const labelEl = document.getElementById('trxIdLabel');
+  const errEl = document.getElementById('paymentError');
+  if (!methodEl || !trxEl || !labelEl) return;
+
+  const method = methodEl.value;
+  const rule = getTrxRule(method);
+
+  labelEl.textContent = `C. ট্রানজেকশন আইডি (${method} TrxID — ঠিক ${rule.label})`;
+  trxEl.maxLength = rule.len;
+  trxEl.placeholder = `যেমন: ${rule.example}`;
+
+  if (trxEl.value.length > rule.len) {
+    trxEl.value = trxEl.value.slice(0, rule.len);
+  }
+  if (errEl) errEl.textContent = '';
+}
+
+// ============================================================
+// ডেটা লোড / সেভ
+// ============================================================
+function loadData() {
+  try {
+    users = JSON.parse(localStorage.getItem(STORAGE_USERS)) || {};
+    currentEmail = localStorage.getItem(STORAGE_CURRENT);
+
+    const s = JSON.parse(localStorage.getItem(STORAGE_SETTINGS));
+    if (s) {
+      settings.bkash = s.bkash || settings.bkash;
+      settings.nagad = s.nagad || settings.nagad;
+      settings.rocket = s.rocket || settings.rocket;
+      settings.adminPin = s.adminPin || settings.adminPin;
+      settings.telegram = s.telegram || settings.telegram;
+      settings.whatsapp = s.whatsapp || settings.whatsapp;
+    }
+
+    payments = JSON.parse(localStorage.getItem(STORAGE_PAYMENTS)) || [];
+    withdrawals = JSON.parse(localStorage.getItem(STORAGE_WITHDRAWS)) || [];
+    chats = JSON.parse(localStorage.getItem(STORAGE_CHATS)) || [];
+
+    const savedPlans = JSON.parse(localStorage.getItem(STORAGE_PLANS));
+    plans = Array.isArray(savedPlans) && savedPlans.length ? savedPlans : JSON.parse(JSON.stringify(DEFAULT_PLANS));
+  } catch (e) {
+    users = {};
+    currentEmail = null;
+    payments = [];
+    withdrawals = [];
+    chats = [];
+    plans = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+  }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+  if (currentEmail) localStorage.setItem(STORAGE_CURRENT, currentEmail);
+  else localStorage.removeItem(STORAGE_CURRENT);
+}
+function saveSettings() { localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings)); }
+function savePayments() { localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify(payments)); }
+function saveWithdrawals() { localStorage.setItem(STORAGE_WITHDRAWS, JSON.stringify(withdrawals)); }
+function savePlans() { localStorage.setItem(STORAGE_PLANS, JSON.stringify(plans)); }
+function saveChats() { localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats)); }
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+
+function normalizeUser(u) {
+  if (!u.transactions) u.transactions = [];
+  if (u.coins == null) u.coins = 0;
+  if (u.balance == null) u.balance = 0;
+  if (u.adWatchedToday == null) u.adWatchedToday = 0;
+  if (u.lastAdDate !== todayStr()) {
+    u.lastAdDate = todayStr();
+    u.adWatchedToday = 0;
+  }
+
+  if (!Array.isArray(u.subscriptions)) {
+    u.subscriptions = [];
+    if (u.subscription && u.subscription.planName) {
+      u.subscriptions.push({
+        id: 'SUB_' + Date.now(),
+        planName: u.subscription.planName,
+        price: u.subscription.price || 0,
+        dailyCoins: u.subscription.dailyCoins || 0,
+        totalDays: u.subscription.totalDays || 30,
+        claimedDays: u.subscription.claimedDays || 0,
+        lastClaimDate: u.subscription.lastClaimDate || '',
+        trxId: u.subscription.trxId || ''
+      });
+    }
+  }
+
+  const activeSubs = getActiveSubs(u);
+  if (activeSubs.length) {
+    u.plan = activeSubs.map(x => x.info.planName).join(', ');
+  } else if (!u.plan) {
+    u.plan = 'Free';
+  }
+
+  return u;
+}
+
+function getUser() {
+  if (!currentEmail) return null;
+  const u = users[currentEmail];
+  if (!u) return null;
+  return normalizeUser(u);
+}
+
+// ============================================================
+// স্ক্রিন / ট্যাব সুইচ
+// ============================================================
+function showScreen(id) {
+  ['loginScreen','signupScreen','paymentScreen','homeScreen']
+    .forEach(s => document.getElementById(s).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if (id === 'homeScreen') renderAll();
+}
+
+function switchTab(tab, btn) {
+  cleanupOldData24h();
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const target = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+    if (target) target.classList.add('active');
+  }
+  document.querySelector('.content-area').scrollTop = 0;
+  renderAll();
+}
+
+function goToTab(tab) {
+  switchTab(tab, null);
+}
+
+// ============================================================
+// টোস্ট
+// ============================================================
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// টেলিগ্রাম / হোয়াটসঅ্যাপ ওপেন
+// ============================================================
+function openTelegramGroup() {
+  let link = (settings.telegram || '').trim();
+  if (!link) return showToast('Telegram লিংক সেট করা নেই');
+  if (!link.startsWith('http')) link = 'https://' + link;
+  window.open(link, '_blank');
+}
+
+function openWhatsApp() {
+  let link = (settings.whatsapp || '').trim();
+  if (!link) return showToast('WhatsApp নম্বর/লিংক সেট করা নেই');
+  if (/^[0-9+ ]+$/.test(link)) {
+    const num = link.replace(/\D/g, '');
+    link = 'https://wa.me/' + (num.startsWith('88') ? num : '88' + num);
+  } else if (!link.startsWith('http')) {
+    link = 'https://' + link;
+  }
+  window.open(link, '_blank');
+}
+
+// ============================================================
+// সাইনআপ / লগইন
+// ============================================================
+function handleSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+  const phone = document.getElementById('signupPhone').value.trim();
+  const pass = document.getElementById('signupPass').value;
+  const errEl = document.getElementById('signupError');
+
+  if (!name) return errEl.textContent = 'নাম দিন';
+  if (!email || !email.includes('@')) return errEl.textContent = 'সঠিক ইমেইল দিন';
+  if (!PHONE_REGEX.test(phone)) return errEl.textContent = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন';
+  if (pass.length < 4) return errEl.textContent = 'কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন';
+  if (users[email]) return errEl.textContent = 'এই ইমেইলে অ্যাকাউন্ট আগেই আছে';
+
+  users[email] = {
+    name, email, phone,
+    password: pass,
+    coins: 100,
+    balance: 0,
+    plan: 'Free',
+    adWatchedToday: 0,
+    lastAdDate: todayStr(),
+    subscriptions: [],
+    transactions: [
+      { text: 'সাইনআপ বোনাস', amount: '+১০০ কয়েন', time: new Date().toLocaleString('bn-BD'), ts: Date.now() }
+    ]
+  };
+  currentEmail = email;
+  saveData();
+  errEl.textContent = '';
+  clearAuthInputs();
+  showScreen('homeScreen');
+  showToast('সাইন আপ সফল! ১০০ কয়েন বোনাস পেয়েছেন 🎉');
+}
+
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+
+  if (!email) return errEl.textContent = 'ইমেইল দিন';
+  if (!pass) return errEl.textContent = 'পাসওয়ার্ড দিন';
+
+  const u = users[email];
+  if (!u) return errEl.textContent = 'অ্যাকাউন্ট পাওয়া যায়নি';
+  if (u.password !== pass) return errEl.textContent = 'পাসওয়ার্ড ভুল হয়েছে';
+
+  currentEmail = email;
+  saveData();
+  errEl.textContent = '';
+  clearAuthInputs();
+  showScreen('homeScreen');
+  showToast('লগইন সফল হয়েছে ✅');
+}
+
+function clearAuthInputs() {
+  ['loginEmail','loginPass','signupName','signupEmail','signupPhone','signupPass']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('loginError').textContent = '';
+  document.getElementById('signupError').textContent = '';
+}
+
+function logout() {
+  currentEmail = null;
+  saveData();
+  closeAllModals();
+  showScreen('loginScreen');
+  showToast('লগআউট হয়েছে');
+}
+
+// ============================================================
+// সাবস্ক্রিপশন হেল্পার
+// ============================================================
+function calcSubInfo(sub) {
+  if (!sub) return null;
+  const claimedDays = sub.claimedDays || 0;
+  const totalDays = sub.totalDays || 30;
+  const remainingDays = Math.max(0, totalDays - claimedDays);
+  const claimedToday = (sub.lastClaimDate === todayStr());
+  const finished = remainingDays <= 0;
+  const canClaim = !finished && !claimedToday;
+
+  return {
+    id: sub.id,
+    planName: sub.planName,
+    dailyCoins: sub.dailyCoins,
+    price: sub.price || 0,
+    totalDays,
+    claimedDays,
+    remainingDays,
+    claimedToday,
+    finished,
+    canClaim
+  };
+}
+
+function getActiveSubs(u) {
+  if (!u || !Array.isArray(u.subscriptions)) return [];
+  const res = [];
+  u.subscriptions.forEach(sub => {
+    const info = calcSubInfo(sub);
+    if (info && !info.finished) {
+      res.push({ sub, info });
+    }
+  });
+  return res;
+}
+
+function getActiveSubForPlan(u, planName) {
+  const actives = getActiveSubs(u);
+  for (const item of actives) {
+    if (item.info.planName === planName) return item;
+  }
+  return null;
+}
+
+// ============================================================
+// ইউজার রেন্ডার
+// ============================================================
+function renderAll() {
+  cleanupOldData24h();
+
+  const u = getUser();
+  if (!u) return;
+
+  document.getElementById('topAvatar').textContent = u.name ? u.name[0].toUpperCase() : '?';
+  document.getElementById('topCoins').textContent = u.coins;
+  document.getElementById('topBalance').textContent = '৳' + Math.floor(u.balance);
+
+  document.getElementById('adCountText').textContent = `${u.adWatchedToday}/${DAILY_AD_LIMIT}`;
+  document.getElementById('adProgress').style.width = `${(u.adWatchedToday / DAILY_AD_LIMIT) * 100}%`;
+  const adBtn = document.getElementById('watchAdBtn');
+  if (u.adWatchedToday >= DAILY_AD_LIMIT) {
+    adBtn.disabled = true;
+    adBtn.textContent = 'আজকের লিমিট শেষ';
+  } else {
+    adBtn.disabled = false;
+    adBtn.textContent = '▶ বিজ্ঞাপন দেখুন';
+  }
+
+  renderUserPaymentStatus(u);
+  renderActiveSubscription(u);
+  renderTaskSubBanner(u);
+
+  const actives = getActiveSubs(u);
+  document.getElementById('currentPlanText').textContent =
+    actives.length ? actives.map(x => x.info.planName).join(', ') : 'Free';
+
+  renderPlans(u);
+
+  document.getElementById('walletBalance').textContent = '৳' + u.balance.toFixed(2);
+  document.getElementById('walletCoins').textContent = u.coins;
+
+  const convBtn = document.getElementById('convertBtn');
+  const convHint = document.getElementById('convertHint');
+
+  if (u.coins < MIN_CONVERT_COINS) {
+    convBtn.disabled = true;
+    const need = MIN_CONVERT_COINS - u.coins;
+    convHint.innerHTML = `আরও <b>${need.toLocaleString('bn-BD')} কয়েন</b> প্রয়োজন (সর্বনিম্ন ১০,০০০ কয়েন)।`;
+  } else {
+    convBtn.disabled = false;
+    convHint.textContent = 'আপনি ১০,০০০ কয়েন (৳১,০০০) রূপান্তর করতে পারবেন।';
+  }
+
+  document.getElementById('wdAvailableBalance').textContent = '৳' + u.balance.toFixed(2);
+  const wdBtn = document.getElementById('withdrawBtn');
+  wdBtn.disabled = u.balance < MIN_WITHDRAW_TAKA;
+
+  const wdPhoneEl = document.getElementById('wdPhoneInput');
+  if (wdPhoneEl && !wdPhoneEl.value && u.phone) {
+    wdPhoneEl.value = u.phone;
+  }
+
+  renderUserWithdrawList(u);
+
+  const txnList = document.getElementById('txnList');
+  if (!u.transactions || u.transactions.length === 0) {
+    txnList.innerHTML = '<div class="muted">শেষ ২৪ ঘণ্টায় কোনো লেনদেন নেই।</div>';
+  } else {
+    txnList.innerHTML = u.transactions.slice().reverse().slice(0, 30).map(t => `
+      <div class="txn-item">
+        <div>
+          <div style="font-weight:700; color:var(--ink);">${escapeHtml(t.text)}</div>
+          <div style="font-size:10.5px; color:var(--ink-soft);">${escapeHtml(t.time)}</div>
+        </div>
+        <div style="font-weight:800; color:var(--wallet-red);">${escapeHtml(t.amount)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function renderUserWithdrawList(u) {
+  const box = document.getElementById('userWithdrawList');
+  if (!box) return;
+
+  const list = withdrawals.filter(w => w.userEmail === u.email).slice().reverse();
+  if (!list.length) {
+    box.innerHTML = '<div class="muted">শেষ ২৪ ঘণ্টায় কোনো উইথড্র রিকুয়েস্ট নেই।</div>';
+    return;
+  }
+
+  box.innerHTML = list.map(wd => {
+    let bg = '#FFF3CD';
+    let border = '#FF9800';
+    let label = '⏳ অপেক্ষমাণ';
+    if (wd.status === 'approved') {
+      bg = '#E8F8ED'; border = '#1B7F3A'; label = '✅ টাকা পাঠানো হয়েছে';
+    } else if (wd.status === 'rejected') {
+      bg = '#FDECEA'; border = '#B00020'; label = '❌ বাতিল (ব্যালেন্স ফেরত)';
+    }
+
+    return `
+      <div style="background:${bg}; border:1.2px solid ${border}; border-radius:12px; padding:10px; margin-bottom:8px; font-size:12.5px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b style="font-size:14px;">৳${wd.amount}</b>
+          <span style="font-weight:800; font-size:11.5px;">${label}</span>
+        </div>
+        <div style="margin-top:4px;">
+          <b>মাধ্যম:</b> ${escapeHtml(wd.method)}<br>
+          <b>নম্বর:</b> ${escapeHtml(wd.phone)}
+        </div>
+        <div style="font-size:10.5px; color:var(--ink-soft); margin-top:3px;">${escapeHtml(wd.time)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderUserPaymentStatus(u) {
+  const box = document.getElementById('userPaymentStatusContainer');
+  const userPays = payments.filter(p => p.userEmail === u.email).slice().reverse();
+  if (!userPays.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const latest = userPays[0];
+  if (latest.status === 'pending') {
+    box.innerHTML = `
+      <div class="pending-pay-card">
+        <div style="font-weight:900; color:#B26A00; margin-bottom:4px;">⏳ পেমেন্ট যাচাই চলছে (অপেক্ষমাণ)</div>
+        <div><b>প্যাকেজ:</b> ${escapeHtml(latest.planName)} — ৳${latest.price}</div>
+        <div><b>TrxID:</b> ${escapeHtml(latest.trxId)} (${escapeHtml(latest.method)})</div>
+        <div class="muted" style="margin-top:4px;">এডমিন যাচাই করে অনুমোদন করলে সাবস্ক্রিপশন চালু হবে।</div>
+      </div>
+    `;
+  } else if (latest.status === 'rejected') {
+    box.innerHTML = `
+      <div class="rejected-pay-card">
+        <div style="font-weight:900; color:#B00020; margin-bottom:4px;">❌ পেমেন্ট বাতিল হয়েছে</div>
+        <div><b>প্যাকেজ:</b> ${escapeHtml(latest.planName)} — ৳${latest.price}</div>
+        <div><b>TrxID:</b> ${escapeHtml(latest.trxId)}</div>
+        <div class="muted" style="margin-top:4px;">TrxID সঠিক ছিল না বা যাচাই করা যায়নি। সঠিক TrxID দিয়ে আবার রিকুয়েস্ট পাঠান।</div>
+      </div>
+    `;
+  } else {
+    box.innerHTML = '';
+  }
+}
+
+function renderTaskSubBanner(u) {
+  const box = document.getElementById('taskSubBanner');
+  const actives = getActiveSubs(u);
+  if (!actives.length) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  box.classList.remove('hidden');
+  box.innerHTML = actives.map(({ info }) => `
+    <div class="active-sub-card" style="padding:14px;">
+      <div class="active-sub-badge">সক্রিয় প্যাকেজ: ${escapeHtml(info.planName)}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:13px; font-weight:800;">প্রতিদিনের কয়েন: ${info.dailyCoins}</div>
+          <div class="muted">বাকি দিন: ${info.remainingDays}/${info.totalDays}</div>
+        </div>
+      </div>
+      <button class="claim-big-btn" ${info.canClaim ? '' : 'disabled'} onclick="claimDailyCoins('${info.id}')">
+        ${info.claimedToday ? '✅ আজকের কয়েন নেওয়া হয়েছে' : `🎁 আজকের ${info.dailyCoins} কয়েন নিন`}
+      </button>
+    </div>
+  `).join('');
+}
+
+function renderActiveSubscription(u) {
+  const container = document.getElementById('activeSubContainer');
+  const actives = getActiveSubs(u);
+
+  if (!actives.length) {
+    container.innerHTML = `
+      <div class="card" style="margin-bottom:14px; text-align:center;">
+        <div class="muted">আপনার কোনো সক্রিয় মাসিক প্যাকেজ নেই। নিচ থেকে একটি প্যাকেজ কিনুন।</div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = actives.map(({ info }) => `
+    <div class="active-sub-card">
+      <div class="active-sub-badge">সক্রিয় মাসিক প্যাকেজ</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="font-size:18px; font-weight:900; color:var(--gold-dark);">
+          ${escapeHtml(info.planName)} (৳${info.price})
+        </div>
+        <div style="font-weight:900; color:var(--ink);">
+          দিন ${info.claimedDays}/${info.totalDays}
+        </div>
+      </div>
+
+      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">
+        প্রতিদিন পাবেন: <span style="color:var(--gold-dark);">${info.dailyCoins} কয়েন</span>
+      </div>
+
+      <div class="progress-bar" style="margin:6px 0 10px;">
+        <div class="progress-fill" style="width:${(info.claimedDays / info.totalDays) * 100}%"></div>
+      </div>
+
+      <div class="muted" style="margin-bottom:8px;">
+        ${info.claimedToday
+          ? 'আজকের কয়েন নেওয়া হয়েছে, কাল আবার আসুন।'
+          : 'আজকের কয়েন নেওয়া হয়নি। নিচের বাটনে চাপ দিন।'}
+      </div>
+
+      <button class="claim-big-btn" ${info.canClaim ? '' : 'disabled'} onclick="claimDailyCoins('${info.id}')">
+        ${info.claimedToday
+          ? '✅ আজকের কয়েন নেওয়া হয়েছে'
+          : `🎁 আজকের ${info.dailyCoins} কয়েন নিন`}
+      </button>
+    </div>
+  `).join('');
+}
+
+function renderPlans(u) {
+  const container = document.getElementById('plansContainer');
+  if (!plans.length) {
+    container.innerHTML = '<div class="card"><div class="muted">কোনো প্যাকেজ নেই।</div></div>';
+    return;
+  }
+
+  container.innerHTML = plans.map((p, i) => {
+    const activeForThis = getActiveSubForPlan(u, p.name);
+    const isSamePlanActive = !!activeForThis;
+    const total = p.dailyCoins * p.days;
+
+    return `
+      <div class="card plan-card" style="border-color:${isSamePlanActive ? '#BDBDBD' : '#CE93D8'}; ${isSamePlanActive ? 'opacity:0.92;' : ''}">
+        <div class="plan-head">
+          <div class="plan-name">🏅 ${escapeHtml(p.name)} <span style="font-size:11px; font-weight:600; color:var(--ink-soft);">(মাসিক)</span></div>
+          <div class="plan-price" style="color:${isSamePlanActive ? '#757575' : '#6A1B9A'};">৳${p.price}</div>
+        </div>
+        <div class="muted" style="line-height:1.75; margin-bottom:10px;">
+          • প্রতিদিন <b>${p.dailyCoins} কয়েন</b> (${p.days} দিন)<br>
+          • মোট পাবেন <b>${total} কয়েন</b><br>
+          • প্রতিদিন "কয়েন নিন" বাটনে চাপ দিতে হবে
+        </div>
+        <button class="btn"
+          style="margin-top:0; background:${isSamePlanActive ? '#9E9E9E' : '#6A1B9A'};"
+          ${isSamePlanActive ? 'disabled' : `onclick="openPaymentScreen(${i})"`}>
+          ${isSamePlanActive
+            ? `⏳ মেয়াদ শেষ হলে কিনতে পারবেন (বাকি ${activeForThis.info.remainingDays} দিন)`
+            : `৳${p.price} দিয়ে কিনুন`}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// পেমেন্ট সিস্টেম
+// ============================================================
+function openPaymentScreen(planIndex) {
+  const u = getUser();
+  if (!u) return showScreen('loginScreen');
+
+  const p = plans[planIndex];
+  if (!p) return;
+
+  const activeForThis = getActiveSubForPlan(u, p.name);
+  if (activeForThis) {
+    return showToast(`এই প্যাকেজের মেয়াদ শেষ হয়নি! আরও ${activeForThis.info.remainingDays} দিন বাকি আছে।`);
+  }
+
+  selectedPlanIndex = planIndex;
+
+  document.getElementById('paymentPlanInfo').innerHTML = `
+    <div class="section-title" style="margin-bottom:4px;">নির্বাচিত প্যাকেজ: ${escapeHtml(p.name)}</div>
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <div style="font-size:20px; font-weight:900; color:var(--gold-dark);">৳${p.price}</div>
+        <div class="muted">প্রতিদিন ${p.dailyCoins} কয়েন × ${p.days} দিন</div>
+      </div>
+      <div style="font-size:12px; font-weight:800; color:var(--gold-dark);">মোট ${p.dailyCoins * p.days} কয়েন</div>
+    </div>
+  `;
+
+  document.getElementById('payAmountText').textContent = '৳' + p.price;
+  document.getElementById('bkashNum').textContent = settings.bkash;
+  document.getElementById('nagadNum').textContent = settings.nagad;
+  document.getElementById('rocketNum').textContent = settings.rocket;
+
+  document.getElementById('senderPhoneInput').value = u.phone || '';
+  document.getElementById('payMethodSelect').value = 'bKash';
+  document.getElementById('trxIdInput').value = '';
+  document.getElementById('paymentError').textContent = '';
+
+  onPayMethodChange();
+  showScreen('paymentScreen');
+}
+
+function backFromPayment() {
+  showScreen('homeScreen');
+  goToTab('sub');
+}
+
+function copyPayNum(elId) {
+  const text = document.getElementById(elId).textContent;
+  navigator.clipboard?.writeText(text).then(() => {
+    showToast('নম্বর কপি হয়েছে: ' + text);
+  }).catch(() => showToast('কপি করা যায়নি'));
+}
+
+function submitPaymentTrx() {
+  const u = getUser();
+  if (!u || selectedPlanIndex === null) return;
+
+  const p = plans[selectedPlanIndex];
+  if (!p) return;
+
+  const activeForThis = getActiveSubForPlan(u, p.name);
+  if (activeForThis) {
+    return showToast('এই প্যাকেজের মেয়াদ শেষ হয়নি, তাই আবার কেনা যাবে না।');
+  }
+
+  const senderPhone = document.getElementById('senderPhoneInput').value.trim();
+  const method = document.getElementById('payMethodSelect').value;
+  const rawTrx = document.getElementById('trxIdInput').value.trim().toUpperCase();
+  const errEl = document.getElementById('paymentError');
+
+  if (!PHONE_REGEX.test(senderPhone)) {
+    errEl.textContent = 'A. যে নম্বর দিয়ে টাকা পাঠিয়েছেন সেটি সঠিকভাবে ১১ ডিজিটে দিন';
+    return;
+  }
+
+  const rule = getTrxRule(method);
+  if (!rule.regex.test(rawTrx)) {
+    errEl.textContent = `${method} এর TrxID অবশ্যই ঠিক ${rule.label} হতে হবে (কম বা বেশি নয়)`;
+    return;
+  }
+
+  const duplicate = payments.some(pay => (pay.trxId || '').toUpperCase() === rawTrx);
+  if (duplicate) {
+    errEl.textContent = 'এই ট্রানজেকশন আইডি আগে ব্যবহার করা হয়েছে';
+    return;
+  }
+
+  const hasPendingSamePlan = payments.some(
+    pay => pay.userEmail === u.email && pay.status === 'pending' && pay.planName === p.name
+  );
+  if (hasPendingSamePlan) {
+    errEl.textContent = 'এই প্যাকেজের একটি রিকুয়েস্ট আগেই অপেক্ষমাণ অবস্থায় আছে';
+    return;
+  }
+
+  errEl.textContent = '';
+
+  const nowTs = Date.now();
+  const paymentRecord = {
+    id: 'PAY' + nowTs,
+    userEmail: u.email,
+    userName: u.name,
+    userPhone: u.phone || senderPhone,
+    planName: p.name,
+    price: p.price,
+    dailyCoins: p.dailyCoins,
+    days: p.days,
+    trxId: rawTrx,
+    senderPhone: senderPhone,
+    method: method,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs,
+    status: 'pending'
+  };
+
+  payments.push(paymentRecord);
+  savePayments();
+
+  u.transactions.push({
+    text: `${p.name} পেমেন্ট রিকুয়েস্ট (${method} TrxID: ${rawTrx}) — এডমিন অনুমোদনের অপেক্ষায়`,
+    amount: `৳${p.price} (Pending)`,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+  saveData();
+
+  showModal({
+    title: 'রিকুয়েস্ট পাঠানো হয়েছে ⏳',
+    body: `
+      আপনার <b>${escapeHtml(p.name)}</b> (৳${p.price}) প্যাকেজের রিকুয়েস্ট সফলভাবে পাঠানো হয়েছে।<br><br>
+      <b>মাধ্যম:</b> ${escapeHtml(method)}<br>
+      <b>প্রেরকের নম্বর:</b> ${escapeHtml(senderPhone)}<br>
+      <b>TrxID:</b> ${escapeHtml(rawTrx)}<br><br>
+      এডমিন আপনার TrxID যাচাই করে সঠিক থাকলে <b>অনুমোদন</b> করবে, না হলে <b>বাতিল</b> করবে।
+    `,
+    confirmText: 'ঠিক আছে',
+    onConfirm: () => backFromPayment()
+  });
+}
+
+function activateSubscriptionForUser(u, pay) {
+  normalizeUser(u);
+
+  const existing = getActiveSubForPlan(u, pay.planName);
+  if (existing) return false;
+
+  const nowTs = Date.now();
+  u.subscriptions.push({
+    id: 'SUB' + nowTs,
+    planName: pay.planName,
+    price: pay.price,
+    dailyCoins: pay.dailyCoins,
+    totalDays: pay.days,
+    claimedDays: 0,
+    lastClaimDate: '',
+    trxId: pay.trxId
+  });
+
+  const actives = getActiveSubs(u);
+  u.plan = actives.map(x => x.info.planName).join(', ') || pay.planName;
+
+  u.transactions.push({
+    text: `${pay.planName} মাসিক প্যাকেজ অনুমোদিত (TrxID: ${pay.trxId})`,
+    amount: `প্রতিদিন ${pay.dailyCoins} কয়েন (${pay.days} দিন)`,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+
+  return true;
+}
+
+// ============================================================
+// লাইভ চ্যাট সিস্টেম
+// ============================================================
+function openLiveChat() {
+  const u = getUser();
+  if (!u) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'chatOverlay';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+  overlay.innerHTML = `
+    <div class="modal" style="border-color:#2E7D32;">
+      <h3 style="color:#2E7D32;">💬 লাইভ সাপোর্ট চ্যাট</h3>
+      <div id="chatMessagesBox" class="chat-box"></div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>আপনার মেসেজ লিখুন</label>
+        <input id="chatMsgInput" type="text" placeholder="মেসেজ লিখুন...">
+      </div>
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn btn-outline" onclick="closeChat()">বন্ধ</button>
+        <button class="btn" style="background:#2E7D32;" onclick="sendChatMsg()">পাঠান</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="contact-btn btn-telegram" style="padding:8px; font-size:12px;" onclick="openTelegramGroup()">Telegram</button>
+        <button class="contact-btn btn-whatsapp" style="padding:8px; font-size:12px;" onclick="openWhatsApp()">WhatsApp</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  const box = document.getElementById('chatMessagesBox');
+  const u = getUser();
+  if (!box || !u) return;
+
+  const myChats = chats.filter(c => c.userEmail === u.email);
+  if (!myChats.length) {
+    box.innerHTML = `<div style="font-size:12px; color:var(--ink-soft); text-align:center; padding:10px;">
+      সাপোর্টে মেসেজ পাঠান। এডমিন দেখে উত্তর দেবে।
+    </div>`;
+    return;
+  }
+
+  box.innerHTML = myChats.map(c => `
+    <div class="chat-msg ${c.sender === 'admin' ? 'admin' : 'user'}">
+      ${escapeHtml(c.message)}
+      <span class="chat-time">${escapeHtml(c.time)}</span>
+    </div>
+  `).join('');
+
+  box.scrollTop = box.scrollHeight;
+}
+
+function closeChat() {
+  const el = document.getElementById('chatOverlay');
+  if (el) el.remove();
+}
+
+function sendChatMsg() {
+  const u = getUser();
+  const inp = document.getElementById('chatMsgInput');
+  if (!u || !inp) return;
+  const text = inp.value.trim();
+  if (!text) return showToast('মেসেজ লিখুন');
+
+  const nowTs = Date.now();
+  chats.push({
+    id: 'CHAT' + nowTs,
+    userEmail: u.email,
+    userName: u.name,
+    sender: 'user',
+    message: text,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+  saveChats();
+  inp.value = '';
+  renderChatMessages();
+  showToast('মেসেজ পাঠানো হয়েছে ✅');
+}
+
+// ============================================================
+// অ্যাড টাস্ক (ডেমো)
+// ============================================================
+function watchAd() {
+  const u = getUser();
+  if (!u) return;
+  if (u.adWatchedToday >= DAILY_AD_LIMIT) {
+    return showToast('আজকের লিমিট শেষ, কাল আবার আসুন');
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="text-align:center; border-color:#1565C0;">
+      <div class="logo-box">
+        <div class="logo-circle small">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        </div>
+      </div>
+      <h3 style="color:#1565C0;">বিজ্ঞাপন চলছে...</h3>
+      <div class="modal-body" id="adTimerText">অনুগ্রহ করে অপেক্ষা করুন (৩ সেকেন্ড)</div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  let sec = 3;
+  const timer = setInterval(() => {
+    sec--;
+    const el = document.getElementById('adTimerText');
+    if (el && sec > 0) el.textContent = `অনুগ্রহ করে অপেক্ষা করুন (${sec} সেকেন্ড)`;
+    if (sec <= 0) {
+      clearInterval(timer);
+      overlay.remove();
+      const nowTs = Date.now();
+      u.adWatchedToday++;
+      u.coins += COINS_PER_AD;
+      u.transactions.push({
+        text: 'অ্যাড দেখে ইনকাম',
+        amount: `+${COINS_PER_AD} কয়েন`,
+        time: new Date(nowTs).toLocaleString('bn-BD'),
+        ts: nowTs
+      });
+      saveData();
+      renderAll();
+      showToast(`+${COINS_PER_AD} কয়েন যোগ হয়েছে 🎉`);
+    }
+  }, 1000);
+}
+
+// ============================================================
+// দৈনিক সাবস্ক্রিপশন কয়েন ক্লেইম
+// ============================================================
+function claimDailyCoins(subId) {
+  const u = getUser();
+  if (!u || !Array.isArray(u.subscriptions) || !u.subscriptions.length) {
+    return showToast('কোনো সক্রিয় প্যাকেজ নেই');
+  }
+
+  const sub = subId
+    ? u.subscriptions.find(s => s.id === subId)
+    : u.subscriptions.find(s => calcSubInfo(s).canClaim);
+
+  if (!sub) return showToast('প্যাকেজ পাওয়া যায়নি');
+
+  const info = calcSubInfo(sub);
+  if (info.finished) return showToast('প্যাকেজের মেয়াদ শেষ হয়েছে');
+  if (info.claimedToday) return showToast('এই প্যাকেজের আজকের কয়েন নেওয়া হয়েছে, কাল আবার আসুন');
+
+  const nowTs = Date.now();
+  sub.claimedDays = (sub.claimedDays || 0) + 1;
+  sub.lastClaimDate = todayStr();
+  u.coins += sub.dailyCoins;
+
+  u.transactions.push({
+    text: `${sub.planName} দৈনিক সাবস্ক্রিপশন ইনকাম`,
+    amount: `+${sub.dailyCoins} কয়েন`,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+
+  saveData();
+  renderAll();
+  showToast(`+${sub.dailyCoins} কয়েন যোগ হয়েছে! (${sub.planName}: দিন ${sub.claimedDays}/${sub.totalDays}) 🎉`);
+}
+
+// ============================================================
+// ওয়ালেট
+// ============================================================
+function convertCoins(amount) {
+  const u = getUser();
+  if (!u) return;
+
+  if (amount < MIN_CONVERT_COINS) {
+    return showToast('সর্বনিম্ন ১০,০০০ কয়েন রূপান্তর করা যাবে');
+  }
+  if (u.coins < amount) {
+    return showToast(`পর্যাপ্ত কয়েন নেই! আরও ${MIN_CONVERT_COINS - u.coins} কয়েন প্রয়োজন।`);
+  }
+
+  const taka = amount / COINS_PER_TAKA;
+  const nowTs = Date.now();
+  u.coins -= amount;
+  u.balance += taka;
+
+  u.transactions.push({
+    text: `${amount.toLocaleString('bn-BD')} কয়েন রূপান্তর`,
+    amount: `+৳${taka.toFixed(2)}`,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+
+  saveData();
+  renderAll();
+  showToast(`${amount.toLocaleString('bn-BD')} কয়েন → ৳${taka.toLocaleString('bn-BD')} যোগ হয়েছে ✅`);
+}
+
+function submitWithdrawRequest() {
+  const u = getUser();
+  if (!u) return;
+
+  const amount = Number(document.getElementById('wdAmountInput').value);
+  const method = document.getElementById('wdMethodSelect').value;
+  const phone = document.getElementById('wdPhoneInput').value.trim();
+  const errEl = document.getElementById('wdError');
+
+  if (isNaN(amount) || amount < MIN_WITHDRAW_TAKA) {
+    errEl.textContent = `সর্বনিম্ন ৳${MIN_WITHDRAW_TAKA.toLocaleString('bn-BD')} টাকা তুলতে পারবেন`;
+    return;
+  }
+  if (amount > u.balance) {
+    errEl.textContent = 'আপনার ব্যালেন্সে যথেষ্ট টাকা নেই';
+    return;
+  }
+  if (!PHONE_REGEX.test(phone)) {
+    errEl.textContent = 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)';
+    return;
+  }
+
+  errEl.textContent = '';
+  const nowTs = Date.now();
+
+  u.balance -= amount;
+  u.transactions.push({
+    text: `উইথড্র রিকুয়েস্ট (${method} - ${phone})`,
+    amount: `-৳${amount.toFixed(2)} (Pending)`,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+
+  withdrawals.push({
+    id: 'WD' + nowTs,
+    userEmail: u.email,
+    userName: u.name,
+    phone: phone,
+    method: method,
+    amount: amount,
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs,
+    status: 'pending'
+  });
+
+  saveData();
+  saveWithdrawals();
+
+  document.getElementById('wdAmountInput').value = '';
+  renderAll();
+
+  showModal({
+    title: 'উইথড্র রিকুয়েস্ট পাঠানো হয়েছে ⏳',
+    body: `
+      <b>৳${amount}</b> উইথড্র রিকুয়েস্ট সফলভাবে পাঠানো হয়েছে।<br><br>
+      <b>মাধ্যম:</b> ${escapeHtml(method)}<br>
+      <b>নম্বর:</b> ${escapeHtml(phone)}<br><br>
+      এডমিন যাচাই করে অনুমোদন করলে আপনার দেওয়া নম্বরে টাকা পাঠানো হবে। বাতিল হলে টাকা আবার আপনার ব্যালেন্সে ফেরত আসবে।
+    `,
+    confirmText: 'ঠিক আছে',
+    onConfirm: () => {}
+  });
+}
+
+// ============================================================
+// প্রোফাইল মোডাল
+// ============================================================
+function openProfile() {
+  const u = getUser();
+  if (!u) return;
+  const actives = getActiveSubs(u);
+  const subText = actives.length
+    ? actives.map(x => `${x.info.planName} (বাকি ${x.info.remainingDays} দিন)`).join(', ')
+    : 'কোনো সক্রিয় প্যাকেজ নেই';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'profileOverlay';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+  overlay.innerHTML = `
+    <div class="modal" style="border-color:#E65100;">
+      <div style="text-align:center; margin-bottom:14px;">
+        <div class="avatar-btn" style="width:64px; height:64px; font-size:26px; margin:0 auto 8px; cursor:default; border-color:#E65100; color:#E65100;">
+          ${u.name ? u.name[0].toUpperCase() : '?'}
+        </div>
+        <h3 style="margin:0; color:#E65100;">${escapeHtml(u.name)}</h3>
+        <div style="color:var(--gold-dark); font-weight:700; font-size:13px;">${escapeHtml(actives.length ? actives.map(x => x.info.planName).join(', ') : 'Free')}</div>
+      </div>
+
+      <div class="card" style="padding:10px 14px;">
+        <div class="profile-row"><span class="lbl">ইমেইল</span><span class="val">${escapeHtml(u.email)}</span></div>
+        <hr class="gold-hr">
+        <div class="profile-row"><span class="lbl">মোবাইল</span><span class="val">${escapeHtml(u.phone || 'দেওয়া হয়নি')}</span></div>
+        <hr class="gold-hr">
+        <div class="profile-row"><span class="lbl">কয়েন</span><span class="val">${u.coins}</span></div>
+        <hr class="gold-hr">
+        <div class="profile-row"><span class="lbl">ব্যালেন্স</span><span class="val">৳${u.balance.toFixed(2)}</span></div>
+        <hr class="gold-hr">
+        <div class="profile-row"><span class="lbl">সাবস্ক্রিপশন</span><span class="val">${escapeHtml(subText)}</span></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeProfile()">বন্ধ করুন</button>
+        <button class="btn" style="background:#E65100;" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function closeProfile() {
+  const el = document.getElementById('profileOverlay');
+  if (el) el.remove();
+}
+
+// ============================================================
+// জেনারিক মোডাল ও হেল্পার
+// ============================================================
+function showModal({ title, body, confirmText = 'ঠিক আছে', onConfirm }) {
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.id = 'genericModal';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>${title}</h3>
+      <div class="modal-body">${body}</div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeAllModals()">বাতিল</button>
+        <button class="btn" id="genericConfirmBtn">${confirmText}</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.getElementById('genericConfirmBtn').onclick = () => {
+    overlay.remove();
+    if (onConfirm) onConfirm();
+  };
+}
+
+function closeAllModals() {
+  document.querySelectorAll('.overlay').forEach(el => el.remove());
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+// ============================================================
+// অ্যাপ শুরু + অটো ক্লিন টাইমার
+// ============================================================
+loadData();
+cleanupOldData24h();
+
+if (currentEmail && users[currentEmail]) {
+  showScreen('homeScreen');
+} else {
+  showScreen('loginScreen');
+}
+
+setInterval(() => {
+  const changed = cleanupOldData24h();
+  if (changed && currentEmail && users[currentEmail]) {
+    renderAll();
+  }
+}, 60 * 1000);
+</script>
+</body>
+</html>

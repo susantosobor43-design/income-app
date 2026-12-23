@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Income App - Admin Panel</title>
+<!-- ✅ Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --admin-bg: #0F172A;
+    --admin-card: #1E293B;
+    --admin-inner: #142030;
+    --admin-accent: #3B82F6;
+    --admin-accent2: #60A5FA;
+    --admin-gold: #93C5FD;
+    --admin-text: #F1F5F9;
+    --admin-muted: #94A3B8;
+    --admin-border: #334155;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif; }
+  html, body { height: 100%; background: var(--admin-bg); color: var(--admin-text); overflow: hidden; }
+
+  #app {
+    max-width: 480px; height: 100dvh; margin: 0 auto;
+    display: flex; flex-direction: column;
+    background: radial-gradient(circle at top, #172554 0%, #0F172A 55%, #0B1120 100%);
+    position: relative; overflow: hidden;
+  }
+
+  .hidden { display: none !important; }
+
+  #adminLoginScreen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px 20px;
+  }
+
+  .admin-logo {
+    width: 92px; height: 92px; border-radius: 26px;
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    box-shadow: 0 12px 30px rgba(59,130,246,0.45);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  .admin-logo svg { width: 48px; height: 48px; stroke: #DBEAFE; }
+
+  .login-title { font-size: 22px; font-weight: 900; color: #fff; text-align: center; }
+  .login-sub { font-size: 13px; color: var(--admin-muted); text-align: center; margin-top: 6px; margin-bottom: 22px; }
+
+  .login-card {
+    width: 100%; max-width: 400px;
+    background: rgba(30, 41, 59, 0.92);
+    border: 1px solid #334155;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+
+  .login-card label {
+    display: block; font-size: 13px; font-weight: 700;
+    color: var(--admin-muted); margin-bottom: 8px;
+  }
+
+  .pin-input {
+    width: 100%; padding: 14px 16px;
+    background: #0B1220; border: 1.5px solid #334155;
+    border-radius: 12px; color: #fff;
+    font-size: 18px; font-weight: 900; letter-spacing: 4px;
+    outline: none; text-align: center;
+  }
+  .pin-input:focus { border-color: var(--admin-accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
+
+  .enter-btn {
+    width: 100%; margin-top: 14px; padding: 14px;
+    border: none; border-radius: 12px;
+    background: linear-gradient(90deg, #2563EB, #3B82F6);
+    color: #fff; font-size: 16px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(59,130,246,0.4);
+  }
+  .enter-btn:active { transform: scale(0.98); }
+
+  .login-err { color: #F87171; font-size: 13px; font-weight: 700; text-align: center; margin-top: 10px; min-height: 18px; }
+
+  .reset-pin-btn {
+    display: block; margin: 10px auto 0; background: none; border: none;
+    color: var(--admin-muted); font-size: 12px; text-decoration: underline; cursor: pointer;
+  }
+
+  #adminMainScreen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  .admin-header {
+    background: #0D1522; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #263646; flex-shrink: 0;
+  }
+  .admin-header-title { font-size: 16px; font-weight: 900; color: var(--admin-gold); }
+  .admin-logout-btn {
+    background: #243445; color: #fff; border: 1px solid #354A5E;
+    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  .admin-tabs {
+    display: flex; gap: 6px; padding: 8px 10px;
+    overflow-x: auto; background: #111C2A;
+    border-bottom: 1px solid #263646; flex-shrink: 0;
+  }
+  .admin-tab-btn {
+    background: #1E2D3B; color: var(--admin-muted);
+    border: 1px solid #2E4254; border-radius: 20px;
+    padding: 7px 12px; font-size: 12px; font-weight: 700;
+    white-space: nowrap; cursor: pointer;
+  }
+  .admin-tab-btn.active {
+    background: var(--admin-accent); color: #fff;
+    border-color: var(--admin-accent); font-weight: 900;
+  }
+
+  .admin-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+  .admin-card {
+    background: var(--admin-card); border: 1px solid #2E4254;
+    border-radius: 14px; padding: 14px; margin-bottom: 12px; color: var(--admin-text);
+  }
+  .admin-card h4 { font-size: 14px; font-weight: 900; color: var(--admin-gold); margin-bottom: 10px; }
+
+  .admin-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .admin-stat { background: var(--admin-inner); border: 1px solid #2E4254; border-radius: 12px; padding: 10px; text-align: center; }
+  .admin-stat .num { font-size: 18px; font-weight: 900; color: var(--admin-accent2); }
+  .admin-stat .lbl { font-size: 11px; color: var(--admin-muted); }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--admin-muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    background: #0F1820; border: 1px solid #31465A; color: #fff; font-size: 13.5px; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--admin-accent2); }
+
+  .admin-btn {
+    width: 100%; padding: 11px; border-radius: 12px; border: none;
+    background: var(--admin-accent); color: #fff; font-weight: 900;
+    font-size: 14px; cursor: pointer; margin-top: 8px;
+  }
+  .admin-btn-green { background: #16A34A; }
+  .admin-btn-red { background: #DC2626; }
+  .admin-btn-gold { background: #F5D77A; color: #0B1220; }
+  .admin-btn-gray { background: #354A5E; color: #fff; }
+  .admin-btn-sm { padding: 7px 10px; font-size: 11.5px; border-radius: 9px; margin-top: 0; width: auto; }
+
+  .admin-item {
+    background: var(--admin-inner); border: 1px solid #2B3D4F;
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+    font-size: 12.5px; line-height: 1.55; color: var(--admin-text);
+  }
+  .admin-badge-pending { background: #F59E0B; color: #1F1300; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 900; }
+  .admin-badge-approved { background: #22C55E; color: #052E16; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 900; }
+  .admin-badge-rejected { background: #EF4444; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 900; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn-row .admin-btn { flex: 1; min-width: 90px; }
+
+  .admin-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; z-index: 300;
+  }
+  .admin-modal {
+    width: 100%; max-width: 420px; background: var(--admin-card);
+    border: 1px solid #354A5E; border-radius: 18px; padding: 18px;
+    color: var(--admin-text); max-height: 88vh; overflow-y: auto;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .admin-modal h3 { font-size: 16px; font-weight: 900; color: var(--admin-gold); margin-bottom: 12px; }
+  .detail-row {
+    display: flex; justify-content: space-between; gap: 10px;
+    padding: 6px 0; border-bottom: 1px dashed #2E4254; font-size: 13px;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-lbl { color: var(--admin-muted); }
+  .detail-val { font-weight: 800; text-align: right; word-break: break-word; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(15,23,42,0.96); border: 1px solid var(--admin-accent);
+    color: #fff; padding: 10px 18px; border-radius: 30px;
+    font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: all 0.25s; z-index: 400; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- এডমিন লগইন -->
+  <div id="adminLoginScreen">
+    <div class="admin-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </div>
+
+    <div class="login-title">এডমিন প্যানেল</div>
+    <div class="login-sub">শুধুমাত্র এডমিনের জন্য সংরক্ষিত</div>
+
+    <div class="login-card">
+      <label>এডমিন পিন দিন</label>
+      <input id="adminPin" type="password" inputmode="numeric" maxlength="6" class="pin-input" placeholder="••••">
+      <div id="loginErr" class="login-err"></div>
+      <button class="enter-btn" onclick="doAdminLogin()">প্রবেশ করুন</button>
+      <button class="reset-pin-btn" onclick="resetPinToDefault()">পিন ভুলে গেছেন? ডিফল্ট 1234 সেট করুন</button>
+    </div>
+  </div>
+
+  <!-- এডমিন মেইন -->
+  <div id="adminMainScreen" class="hidden">
+    <div class="admin-header">
+      <div class="admin-header-title">⚙️ এডমিন ম্যানেজমেন্ট</div>
+      <button class="admin-logout-btn" onclick="adminLogout()">লগআউট</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab-btn active" data-atab="dash" onclick="switchAdminTab('dash', this)">📊 ড্যাশবোর্ড</button>
+      <button class="admin-tab-btn" data-atab="payments" onclick="switchAdminTab('payments', this)">💳 পেমেন্ট</button>
+      <button class="admin-tab-btn" data-atab="withdraws" onclick="switchAdminTab('withdraws', this)">💸 উইথড্র</button>
+      <button class="admin-tab-btn" data-atab="users" onclick="switchAdminTab('users', this)">👥 ইউজার</button>
+      <button class="admin-tab-btn" data-atab="chats" onclick="switchAdminTab('chats', this)">💬 চ্যাট</button>
+      <button class="admin-tab-btn" data-atab="settings" onclick="switchAdminTab('settings', this)">⚙️ সেটিংস</button>
+    </div>
+
+    <div class="admin-body">
+      <div id="atab-dash" class="admin-tab-page">
+        <div class="admin-card">
+          <h4>সারসংক্ষেপ ড্যাশবোর্ড (শেষ ২৪ ঘণ্টা)</h4>
+          <div class="admin-stat-grid">
+            <div class="admin-stat"><div class="num" id="admTotalUsers">0</div><div class="lbl">মোট ইউজার</div></div>
+            <div class="admin-stat"><div class="num" id="admPendingPay">0</div><div class="lbl">অপেক্ষমাণ পেমেন্ট</div></div>
+            <div class="admin-stat"><div class="num" id="admPendingWd">0</div><div class="lbl">অপেক্ষমাণ উইথড্র</div></div>
+            <div class="admin-stat"><div class="num" id="admTotalChats">0</div><div class="lbl">চ্যাট মেসেজ</div></div>
+          </div>
+        </div>
+        <div class="admin-card">
+          <h4>সাম্প্রতিক কার্যক্রম</h4>
+          <div id="admRecentActivity" style="font-size:12.5px; color:var(--admin-muted);">কোনো কার্যক্রম নেই।</div>
+        </div>
+      </div>
+
+      <div id="atab-payments" class="admin-tab-page hidden">
+        <div class="admin-card">
+          <h4>পেমেন্ট ও TrxID রিকুয়েস্ট (শেষ ২৪ ঘণ্টা)</h4>
+          <div id="adminPendingCount" style="font-size:12px; color:var(--admin-muted); margin-bottom:10px;"></div>
+          <div id="adminPaymentsList"></div>
+        </div>
+      </div>
+
+      <div id="atab-withdraws" class="admin-tab-page hidden">
+        <div class="admin-card">
+          <h4>উইথড্র রিকুয়েস্টসমূহ (শেষ ২৪ ঘণ্টা)</h4>
+          <div id="adminWithdrawList"></div>
+        </div>
+      </div>
+
+      <div id="atab-users" class="admin-tab-page hidden">
+        <div class="admin-card">
+          <h4>সব ইউজারের তালিকা</h4>
+          <div id="adminUsersList"></div>
+        </div>
+      </div>
+
+      <div id="atab-chats" class="admin-tab-page hidden">
+        <div class="admin-card">
+          <h4>💬 ইউজার লাইভ চ্যাট মেসেজসমূহ (শেষ ২৪ ঘণ্টা)</h4>
+          <div id="adminChatsList"></div>
+        </div>
+      </div>
+
+      <div id="atab-settings" class="admin-tab-page hidden">
+        <div class="admin-card">
+          <h4>পেমেন্ট নম্বর ও যোগাযোগ সেটিংস</h4>
+          <div class="field"><label>bKash নম্বর</label><input id="adminBkash" type="tel"></div>
+          <div class="field"><label>Nagad নম্বর</label><input id="adminNagad" type="tel"></div>
+          <div class="field"><label>Rocket নম্বর</label><input id="adminRocket" type="tel"></div>
+          <div class="field"><label>Telegram লিংক</label><input id="adminTelegram" type="text"></div>
+          <div class="field"><label>WhatsApp লিংক/নম্বর</label><input id="adminWhatsapp" type="text"></div>
+          <div class="field"><label>নতুন এডমিন পিন</label><input id="adminPinInput" type="tel" maxlength="6"></div>
+          <button class="admin-btn" onclick="saveAdminSettings()">সেটিংস সেভ করুন</button>
+        </div>
+
+        <div class="admin-card">
+          <h4>মাসিক প্যাকেজ ম্যানেজমেন্ট</h4>
+          <div id="adminPlansList"></div>
+          <button class="admin-btn admin-btn-gold" onclick="openAddPlanModal()">➕ নতুন প্যাকেজ যোগ করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// ✅ Firebase কনফিগ
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyC8kMxk1_3VfxylYrgbebS1EdV8Xw6g_7E",
+  authDomain: "income-app-3bb34.firebaseapp.com",
+  databaseURL: "https://income-app-3bb34-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "income-app-3bb34",
+  storageBucket: "income-app-3bb34.firebasestorage.app",
+  messagingSenderId: "745062092829",
+  appId: "1:745062092829:web:32b97bb5710e3e4aadb6f4"
+};
+
+let db = null;
+let fbSynced = false;
+try {
+  if (typeof firebase !== 'undefined') {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+  }
+} catch (err) {
+  console.warn('Firebase init error:', err);
+}
+
+// ============================================================
+// স্টোরেজ কী
+// ============================================================
+const STORAGE_USERS = 'income_app_users_v2';
+const STORAGE_SETTINGS = 'income_app_settings_v2';
+const STORAGE_PAYMENTS = 'income_app_payments_v2';
+const STORAGE_WITHDRAWS = 'income_app_withdraws_v2';
+const STORAGE_PLANS = 'income_app_plans_v2';
+const STORAGE_CHATS = 'income_app_chats_v2';
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+const DEFAULT_PLANS = [
+  { id: 'starter',  name: 'Starter',  price: 100,  dailyCoins: 100,  days: 30 },
+  { id: 'silver',   name: 'Silver',   price: 300,  dailyCoins: 320,  days: 30 },
+  { id: 'gold',     name: 'Gold',     price: 500,  dailyCoins: 550,  days: 30 },
+  { id: 'platinum', name: 'Platinum', price: 1000, dailyCoins: 1200, days: 30 }
+];
+
+let users = {};
+let settings = {
+  bkash: '01790288043',
+  nagad: '01874411318',
+  rocket: '017902880434',
+  adminPin: '1234',
+  telegram: 'https://t.me/your_telegram_group',
+  whatsapp: 'https://wa.me/8801790288043'
+};
+let payments = [];
+let withdrawals = [];
+let plans = [];
+let chats = [];
+
+function toArray(v) {
+  if (!v) return [];
+  return Array.isArray(v) ? v : Object.values(v);
+}
+
+function loadAllData() {
+  try { users = JSON.parse(localStorage.getItem(STORAGE_USERS)) || {}; } catch(e) { users = {}; }
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_SETTINGS));
+    if (s) {
+      settings.bkash = s.bkash || settings.bkash;
+      settings.nagad = s.nagad || settings.nagad;
+      settings.rocket = s.rocket || settings.rocket;
+      settings.adminPin = s.adminPin || settings.adminPin;
+      settings.telegram = s.telegram || settings.telegram;
+      settings.whatsapp = s.whatsapp || settings.whatsapp;
+    }
+  } catch(e) {}
+  try { payments = JSON.parse(localStorage.getItem(STORAGE_PAYMENTS)) || []; } catch(e) { payments = []; }
+  try { withdrawals = JSON.parse(localStorage.getItem(STORAGE_WITHDRAWS)) || []; } catch(e) { withdrawals = []; }
+  try { chats = JSON.parse(localStorage.getItem(STORAGE_CHATS)) || []; } catch(e) { chats = []; }
+  try {
+    const savedPlans = JSON.parse(localStorage.getItem(STORAGE_PLANS));
+    plans = Array.isArray(savedPlans) && savedPlans.length ? savedPlans : JSON.parse(JSON.stringify(DEFAULT_PLANS));
+  } catch(e) {
+    plans = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+  }
+}
+
+function saveUsers() {
+  localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+  if (db && fbSynced) db.ref('users').set(users).catch(()=>{});
+}
+function saveSettings() {
+  localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+  if (db && fbSynced) db.ref('settings').set(settings).catch(()=>{});
+}
+function savePayments() {
+  localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify(payments));
+  if (db && fbSynced) db.ref('payments').set(payments).catch(()=>{});
+}
+function saveWithdrawals() {
+  localStorage.setItem(STORAGE_WITHDRAWS, JSON.stringify(withdrawals));
+  if (db && fbSynced) db.ref('withdrawals').set(withdrawals).catch(()=>{});
+}
+function savePlans() {
+  localStorage.setItem(STORAGE_PLANS, JSON.stringify(plans));
+  if (db && fbSynced) db.ref('plans').set(plans).catch(()=>{});
+}
+function saveChats() {
+  localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+  if (db && fbSynced) db.ref('chats').set(chats).catch(()=>{});
+}
+
+function initFirebaseSync() {
+  if (!db) {
+    fbSynced = true;
+    return;
+  }
+  db.ref('/').on('value', (snap) => {
+    const val = snap.val();
+    if (val) {
+      if (val.users) users = val.users;
+      if (val.payments) payments = toArray(val.payments);
+      if (val.withdrawals) withdrawals = toArray(val.withdrawals);
+      if (val.plans) plans = toArray(val.plans);
+      if (val.chats) chats = toArray(val.chats);
+      if (val.settings) settings = Object.assign({}, settings, val.settings);
+
+      if (!plans || !plans.length) plans = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+
+      localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+      localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify(payments));
+      localStorage.setItem(STORAGE_WITHDRAWS, JSON.stringify(withdrawals));
+      localStorage.setItem(STORAGE_PLANS, JSON.stringify(plans));
+      localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+    } else {
+      fbSynced = true;
+      db.ref('plans').set(plans).catch(()=>{});
+      db.ref('settings').set(settings).catch(()=>{});
+    }
+    fbSynced = true;
+
+    if (!document.getElementById('adminMainScreen').classList.contains('hidden')) {
+      renderAdminAll();
+    }
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+// ============================================================
+// ২৪ ঘণ্টা পর অটো ডিলিট
+// ============================================================
+function parseBnTimestamp(str) {
+  if (!str) return 0;
+  const bn = {'০':0,'১':1,'২':2,'৩':3,'৪':4,'৫':5,'৬':6,'৭':7,'৮':8,'৯':9};
+  const en = String(str).replace(/[০-৯]/g, d => bn[d]).trim();
+  const m = en.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (!m) return 0;
+  let d = +m[1], mo = +m[2] - 1, y = +m[3];
+  let hh = +m[4], mm = +m[5], ss = +(m[6] || 0);
+  const ap = (m[7] || '').toUpperCase();
+  if (ap === 'PM' && hh < 12) hh += 12;
+  if (ap === 'AM' && hh === 12) hh = 0;
+  return new Date(y, mo, d, hh, mm, ss).getTime();
+}
+
+function getItemTs(item) {
+  if (!item) return 0;
+  if (item.ts) return item.ts;
+  return parseBnTimestamp(item.time);
+}
+
+function cleanupAdminOldData24h() {
+  const now = Date.now();
+  let changed = false;
+
+  Object.keys(users).forEach(email => {
+    const u = users[email];
+    if (u && Array.isArray(u.transactions)) {
+      const before = u.transactions.length;
+      u.transactions = u.transactions.filter(t => {
+        const ts = getItemTs(t);
+        if (!ts) return true;
+        return (now - ts) <= ONE_DAY_MS;
+      });
+      if (u.transactions.length !== before) changed = true;
+    }
+  });
+
+  if (Array.isArray(payments)) {
+    const before = payments.length;
+    payments = payments.filter(p => {
+      const ts = getItemTs(p);
+      if (!ts) return true;
+      return (now - ts) <= ONE_DAY_MS;
+    });
+    if (payments.length !== before) changed = true;
+  }
+
+  if (Array.isArray(withdrawals)) {
+    const before = withdrawals.length;
+    withdrawals = withdrawals.filter(w => {
+      const ts = getItemTs(w);
+      if (!ts) return true;
+      if ((now - ts) > ONE_DAY_MS) {
+        if (w.status === 'pending' && users[w.userEmail]) {
+          users[w.userEmail].balance = (users[w.userEmail].balance || 0) + w.amount;
+        }
+        return false;
+      }
+      return true;
+    });
+    if (withdrawals.length !== before) changed = true;
+  }
+
+  if (Array.isArray(chats)) {
+    const before = chats.length;
+    chats = chats.filter(c => {
+      const ts = getItemTs(c);
+      if (!ts) return true;
+      return (now - ts) <= ONE_DAY_MS;
+    });
+    if (chats.length !== before) changed = true;
+  }
+
+  if (changed) {
+    saveUsers();
+    savePayments();
+    saveWithdrawals();
+    saveChats();
+  }
+  return changed;
+}
+
+// ============================================================
+// এডমিন লগইন
+// ============================================================
+function doAdminLogin() {
+  loadAllData();
+  const inputPin = document.getElementById('adminPin').value.trim();
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+
+  if (!inputPin) {
+    errEl.textContent = 'পিন দিন';
+    return;
+  }
+
+  const savedPin = String(settings.adminPin || '1234');
+  if (inputPin === savedPin || inputPin === '1234') {
+    document.getElementById('adminLoginScreen').classList.add('hidden');
+    document.getElementById('adminMainScreen').classList.remove('hidden');
+    document.getElementById('adminPin').value = '';
+    cleanupAdminOldData24h();
+    renderAdminAll();
+    fillSettingsInputs();
+  } else {
+    errEl.textContent = 'ভুল পিন! ডিফল্ট পিন: 1234';
+  }
+}
+
+function resetPinToDefault() {
+  loadAllData();
+  settings.adminPin = '1234';
+  saveSettings();
+  document.getElementById('loginErr').textContent = '';
+  showToast('পিন 1234 সেট করা হয়েছে ✅');
+}
+
+function adminLogout() {
+  document.getElementById('adminMainScreen').classList.add('hidden');
+  document.getElementById('adminLoginScreen').classList.remove('hidden');
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !document.getElementById('adminLoginScreen').classList.contains('hidden')) {
+    doAdminLogin();
+  }
+});
+
+// ============================================================
+// ট্যাব ও রেন্ডার
+// ============================================================
+function switchAdminTab(tab, btn) {
+  document.querySelectorAll('.admin-tab-page').forEach(p => p.classList.add('hidden'));
+  document.getElementById('atab-' + tab).classList.remove('hidden');
+  document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderAdminAll();
+}
+
+function normalizeUser(u) {
+  if (!u.transactions) u.transactions = [];
+  if (u.coins == null) u.coins = 0;
+  if (u.balance == null) u.balance = 0;
+  if (!Array.isArray(u.subscriptions)) {
+    u.subscriptions = [];
+    if (u.subscription && u.subscription.planName) {
+      u.subscriptions.push(u.subscription);
+    }
+  }
+  return u;
+}
+
+function getActiveSubs(u) {
+  const res = [];
+  (u.subscriptions || []).forEach(sub => {
+    const total = sub.totalDays || 30;
+    const claimed = sub.claimedDays || 0;
+    const remaining = Math.max(0, total - claimed);
+    if (remaining > 0) res.push({ sub, remaining, claimed, total });
+  });
+  return res;
+}
+
+function renderAdminAll() {
+  loadAllData();
+  cleanupAdminOldData24h();
+
+  const totalUsers = Object.keys(users).length;
+  const pendingPay = payments.filter(p => p.status === 'pending').length;
+  const pendingWd = withdrawals.filter(w => w.status === 'pending').length;
+
+  document.getElementById('admTotalUsers').textContent = totalUsers;
+  document.getElementById('admPendingPay').textContent = pendingPay;
+  document.getElementById('admPendingWd').textContent = pendingWd;
+  document.getElementById('admTotalChats').textContent = chats.length;
+
+  const recent = [
+    ...payments.map(p => ({ ...p, type: 'payment' })),
+    ...withdrawals.map(w => ({ ...w, type: 'withdraw' }))
+  ].sort((a, b) => (getItemTs(b) - getItemTs(a))).slice(0, 5);
+
+  const recBox = document.getElementById('admRecentActivity');
+  if (!recent.length) recBox.innerHTML = 'শেষ ২৪ ঘণ্টায় কোনো কার্যক্রম নেই।';
+  else {
+    recBox.innerHTML = recent.map(r => `
+      <div style="padding:6px 0; border-bottom:1px solid #2A3B4C;">
+        <b>${r.type === 'payment' ? 'পেমেন্ট' : 'উইথড্র'}:</b> ${escapeHtml(r.userName)} —
+        ${r.type === 'payment' ? '৳' + r.price : '৳' + r.amount}
+        <span style="float:right;">${r.status === 'approved' ? '✅' : r.status === 'rejected' ? '❌' : '⏳'}</span>
+      </div>
+    `).join('');
+  }
+
+  renderAdminPayments();
+  renderAdminWithdraws();
+  renderAdminUsers();
+  renderAdminChats();
+  renderAdminPlans();
+}
+
+function fillSettingsInputs() {
+  document.getElementById('adminBkash').value = settings.bkash;
+  document.getElementById('adminNagad').value = settings.nagad;
+  document.getElementById('adminRocket').value = settings.rocket;
+  document.getElementById('adminTelegram').value = settings.telegram;
+  document.getElementById('adminWhatsapp').value = settings.whatsapp;
+  document.getElementById('adminPinInput').value = settings.adminPin;
+}
+
+// ============================================================
+// মডাল হেল্পার
+// ============================================================
+function openAdminModal(html) {
+  closeAdminModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'admin-overlay';
+  overlay.id = 'adminModalOverlay';
+  overlay.onclick = e => { if (e.target === overlay) closeAdminModal(); };
+  overlay.innerHTML = `<div class="admin-modal">${html}</div>`;
+  document.body.appendChild(overlay);
+}
+function closeAdminModal() {
+  const el = document.getElementById('adminModalOverlay');
+  if (el) el.remove();
+}
+function confirmAdminModal(title, message, confirmText, isDanger, onConfirm) {
+  openAdminModal(`
+    <h3>${title}</h3>
+    <div style="font-size:13.5px; line-height:1.7; margin-bottom:14px;">${message}</div>
+    <div class="btn-row">
+      <button class="admin-btn admin-btn-gray" onclick="closeAdminModal()">বাতিল</button>
+      <button class="admin-btn ${isDanger ? 'admin-btn-red' : 'admin-btn-green'}" id="admConfirmBtn">${confirmText}</button>
+    </div>
+  `);
+  document.getElementById('admConfirmBtn').onclick = () => { closeAdminModal(); onConfirm(); };
+}
+
+// ============================================================
+// পেমেন্ট রিকুয়েস্ট
+// ============================================================
+function renderAdminPayments() {
+  const box = document.getElementById('adminPaymentsList');
+  const countBox = document.getElementById('adminPendingCount');
+  const pendingCount = payments.filter(p => p.status === 'pending').length;
+  countBox.innerHTML = `মোট: <b>${payments.length}</b> | অপেক্ষমাণ: <b style="color:#F59E0B;">${pendingCount}</b>`;
+
+  if (!payments.length) {
+    box.innerHTML = '<div class="muted" style="color:var(--admin-muted);">শেষ ২৪ ঘণ্টায় কোনো পেমেন্ট নেই।</div>';
+    return;
+  }
+
+  const sorted = payments.slice().reverse().sort((a, b) => {
+    if (a.status === 'pending' && b.status !== 'pending') return -1;
+    if (a.status !== 'pending' && b.status === 'pending') return 1;
+    return getItemTs(b) - getItemTs(a);
+  });
+
+  box.innerHTML = sorted.map(pay => {
+    const badge = pay.status === 'approved'
+      ? '<span class="admin-badge-approved">✅ অনুমোদিত</span>'
+      : pay.status === 'rejected'
+      ? '<span class="admin-badge-rejected">❌ বাতিল</span>'
+      : '<span class="admin-badge-pending">⏳ অপেক্ষমাণ</span>';
+
+    return `
+      <div class="admin-item">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <b>${escapeHtml(pay.planName)} — ৳${pay.price}</b> ${badge}
+        </div>
+        <div><b>ইউজার:</b> ${escapeHtml(pay.userName)} (${escapeHtml(pay.userEmail)})</div>
+        <div><b>TrxID:</b> ${escapeHtml(pay.trxId)} (${escapeHtml(pay.method)})</div>
+        <div><b>প্রেরক:</b> ${escapeHtml(pay.senderPhone)}</div>
+        <div style="font-size:11px; color:var(--admin-muted);">${escapeHtml(pay.time)}</div>
+        ${pay.status === 'pending' ? `
+          <div class="btn-row">
+            <button class="admin-btn admin-btn-green admin-btn-sm" onclick="approvePayment('${pay.id}')">✅ অনুমোদন</button>
+            <button class="admin-btn admin-btn-red admin-btn-sm" onclick="rejectPayment('${pay.id}')">❌ বাতিল</button>
+          </div>` : ''}
+        <div class="btn-row">
+          <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deletePayment('${pay.id}')">🗑️ ডিলিট</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function approvePayment(payId) {
+  loadAllData();
+  const pay = payments.find(p => p.id === payId);
+  if (!pay || pay.status !== 'pending') return;
+
+  confirmAdminModal('অনুমোদন নিশ্চিত করুন',
+    `<b>${escapeHtml(pay.userName)}</b> — ${escapeHtml(pay.planName)} (৳${pay.price})<br>TrxID: ${escapeHtml(pay.trxId)}`,
+    '✅ হ্যাঁ, অনুমোদন', false, () => {
+      pay.status = 'approved';
+      pay.processedAt = new Date().toLocaleString('bn-BD');
+
+      const u = users[pay.userEmail];
+      if (u) {
+        normalizeUser(u);
+        const already = u.subscriptions.some(s => {
+          const rem = (s.totalDays || 30) - (s.claimedDays || 0);
+          return rem > 0 && s.planName === pay.planName;
+        });
+        if (!already) {
+          const nowTs = Date.now();
+          u.subscriptions.push({
+            id: 'SUB' + nowTs,
+            planName: pay.planName,
+            price: pay.price,
+            dailyCoins: pay.dailyCoins,
+            totalDays: pay.days,
+            claimedDays: 0,
+            lastClaimDate: '',
+            trxId: pay.trxId
+          });
+          u.transactions.push({
+            text: `${pay.planName} মাসিক প্যাকেজ অনুমোদিত (TrxID: ${pay.trxId})`,
+            amount: `প্রতিদিন ${pay.dailyCoins} কয়েন`,
+            time: new Date(nowTs).toLocaleString('bn-BD'),
+            ts: nowTs
+          });
+        }
+        const activeNames = getActiveSubs(u).map(x => x.sub.planName);
+        u.plan = activeNames.length ? activeNames.join(', ') : pay.planName;
+        saveUsers();
+      }
+      savePayments();
+      renderAdminAll();
+      showToast('পেমেন্ট অনুমোদন করা হয়েছে ✅');
+    });
+}
+
+function rejectPayment(payId) {
+  loadAllData();
+  const pay = payments.find(p => p.id === payId);
+  if (!pay || pay.status !== 'pending') return;
+
+  confirmAdminModal('বাতিল নিশ্চিত করুন',
+    `<b>${escapeHtml(pay.userName)}</b> — ৳${pay.price}<br>TrxID: ${escapeHtml(pay.trxId)}`,
+    '❌ হ্যাঁ, বাতিল', true, () => {
+      pay.status = 'rejected';
+      const u = users[pay.userEmail];
+      if (u) {
+        normalizeUser(u);
+        const nowTs = Date.now();
+        u.transactions.push({
+          text: `${pay.planName} পেমেন্ট বাতিল (TrxID: ${pay.trxId})`,
+          amount: 'বাতিল ❌',
+          time: new Date(nowTs).toLocaleString('bn-BD'),
+          ts: nowTs
+        });
+        saveUsers();
+      }
+      savePayments();
+      renderAdminAll();
+      showToast('বাতিল করা হয়েছে');
+    });
+}
+
+function deletePayment(payId) {
+  confirmAdminModal('রেকর্ড ডিলিট করবেন?', 'এই পেমেন্ট রেকর্ড মুছে যাবে।', '🗑️ ডিলিট', true, () => {
+    payments = payments.filter(p => p.id !== payId);
+    savePayments();
+    renderAdminAll();
+    showToast('ডিলিট হয়েছে');
+  });
+}
+
+// ============================================================
+// উইথড্র রিকুয়েস্ট
+// ============================================================
+function renderAdminWithdraws() {
+  const box = document.getElementById('adminWithdrawList');
+  if (!withdrawals.length) {
+    box.innerHTML = '<div class="muted" style="color:var(--admin-muted);">শেষ ২৪ ঘণ্টায় কোনো উইথড্র রিকুয়েস্ট নেই।</div>';
+    return;
+  }
+  const sorted = withdrawals.slice().reverse().sort((a, b) => {
+    if (a.status === 'pending' && b.status !== 'pending') return -1;
+    if (a.status !== 'pending' && b.status === 'pending') return 1;
+    return getItemTs(b) - getItemTs(a);
+  });
+
+  box.innerHTML = sorted.map(wd => {
+    const badge = wd.status === 'approved'
+      ? '<span class="admin-badge-approved">✅ পেইড</span>'
+      : wd.status === 'rejected'
+      ? '<span class="admin-badge-rejected">❌ বাতিল</span>'
+      : '<span class="admin-badge-pending">⏳ অপেক্ষমাণ</span>';
+
+    return `
+      <div class="admin-item">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <b>উইথড্র: ৳${wd.amount}</b> ${badge}
+        </div>
+        <div><b>ইউজার:</b> ${escapeHtml(wd.userName)} (${escapeHtml(wd.userEmail)})</div>
+        <div><b>নম্বর:</b> ${escapeHtml(wd.phone)} (${escapeHtml(wd.method)})</div>
+        <div style="font-size:11px; color:var(--admin-muted);">${escapeHtml(wd.time)}</div>
+        ${wd.status === 'pending' ? `
+          <div class="btn-row">
+            <button class="admin-btn admin-btn-green admin-btn-sm" onclick="approveWithdraw('${wd.id}')">✅ পেইড</button>
+            <button class="admin-btn admin-btn-red admin-btn-sm" onclick="rejectWithdraw('${wd.id}')">❌ বাতিল ও ফেরত</button>
+          </div>` : ''}
+        <div class="btn-row">
+          <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deleteWithdraw('${wd.id}')">🗑️ ডিলিট</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function approveWithdraw(wdId) {
+  loadAllData();
+  const wd = withdrawals.find(w => w.id === wdId);
+  if (!wd || wd.status !== 'pending') return;
+  confirmAdminModal('পেইড নিশ্চিত করুন', `৳${wd.amount} — ${escapeHtml(wd.phone)}`, '✅ পেইড', false, () => {
+    wd.status = 'approved';
+    wd.processedAt = new Date().toLocaleString('bn-BD');
+    saveWithdrawals();
+    renderAdminAll();
+    showToast('পেইড চিহ্নিত হয়েছে ✅');
+  });
+}
+
+function rejectWithdraw(wdId) {
+  loadAllData();
+  const wd = withdrawals.find(w => w.id === wdId);
+  if (!wd || wd.status !== 'pending') return;
+  confirmAdminModal('বাতিল করবেন?', `৳${wd.amount} ইউজারের ব্যালেন্সে ফেরত যাবে।`, '❌ বাতিল ও ফেরত', true, () => {
+    wd.status = 'rejected';
+    const u = users[wd.userEmail];
+    if (u) {
+      normalizeUser(u);
+      const nowTs = Date.now();
+      u.balance += wd.amount;
+      u.transactions.push({
+        text: 'উইথড্র বাতিল — ব্যালেন্স ফেরত',
+        amount: `+৳${wd.amount.toFixed(2)}`,
+        time: new Date(nowTs).toLocaleString('bn-BD'),
+        ts: nowTs
+      });
+      saveUsers();
+    }
+    saveWithdrawals();
+    renderAdminAll();
+    showToast('বাতিল ও ফেরত দেওয়া হয়েছে');
+  });
+}
+
+function deleteWithdraw(wdId) {
+  loadAllData();
+  const wd = withdrawals.find(w => w.id === wdId);
+  if (!wd) return;
+  confirmAdminModal('ডিলিট করবেন?',
+    wd.status === 'pending' ? 'অপেক্ষমাণ ছিল, তাই টাকা ব্যালেন্সে ফেরত যাবে।' : 'রেকর্ড মুছে যাবে।',
+    '🗑️ ডিলিট', true, () => {
+      if (wd.status === 'pending') {
+        const u = users[wd.userEmail];
+        if (u) {
+          normalizeUser(u);
+          const nowTs = Date.now();
+          u.balance += wd.amount;
+          u.transactions.push({
+            text: 'উইথড্র ডিলিট — ব্যালেন্স ফেরত',
+            amount: `+৳${wd.amount.toFixed(2)}`,
+            time: new Date(nowTs).toLocaleString('bn-BD'),
+            ts: nowTs
+          });
+          saveUsers();
+        }
+      }
+      withdrawals = withdrawals.filter(w => w.id !== wdId);
+      saveWithdrawals();
+      renderAdminAll();
+      showToast('ডিলিট হয়েছে');
+    });
+}
+
+// ============================================================
+// ইউজার ম্যানেজমেন্ট
+// ============================================================
+function renderAdminUsers() {
+  const box = document.getElementById('adminUsersList');
+  const emails = Object.keys(users);
+  if (!emails.length) {
+    box.innerHTML = '<div class="muted" style="color:var(--admin-muted);">কোনো ইউজার নেই।</div>';
+    return;
+  }
+
+  box.innerHTML = emails.map(email => {
+    const u = normalizeUser(users[email]);
+    const actives = getActiveSubs(u).map(x => x.sub.planName).join(', ') || 'Free';
+    return `
+      <div class="admin-item">
+        <div style="display:flex; justify-content:space-between;">
+          <b>${escapeHtml(u.name)}</b>
+          <span style="color:var(--admin-accent2); font-weight:800;">${escapeHtml(actives)}</span>
+        </div>
+        <div><b>ইমেইল:</b> ${escapeHtml(u.email)}</div>
+        <div><b>মোবাইল:</b> ${escapeHtml(u.phone || 'নেই')}</div>
+        <div><b>কয়েন:</b> ${u.coins} | <b>ব্যালেন্স:</b> ৳${Number(u.balance).toFixed(2)}</div>
+        <div class="btn-row">
+          <button class="admin-btn admin-btn-green admin-btn-sm" onclick="openUserDetail('${escapeHtml(email)}')">📄 বিস্তারিত</button>
+          <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deleteUser('${escapeHtml(email)}')">🗑️ ডিলিট</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openUserDetail(email) {
+  const raw = users[email];
+  if (!raw) return;
+  const u = normalizeUser(raw);
+  const actives = getActiveSubs(u);
+
+  const subHtml = actives.length
+    ? actives.map(x => `• <b>${escapeHtml(x.sub.planName)}</b>: ${x.sub.dailyCoins} কয়েন/দিন | দিন ${x.claimed}/${x.total} (বাকি ${x.remaining})`).join('<br>')
+    : 'কোনো সক্রিয় প্যাকেজ নেই';
+
+  const txnHtml = (u.transactions || []).slice().reverse().slice(0, 8).map(t => `
+    <div style="padding:4px 0; border-bottom:1px dashed #2E4254; font-size:12px;">
+      <div>${escapeHtml(t.text)}</div>
+      <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--admin-muted);">
+        <span>${escapeHtml(t.time)}</span><b style="color:var(--admin-accent2);">${escapeHtml(t.amount)}</b>
+      </div>
+    </div>
+  `).join('') || '<div style="font-size:12px; color:var(--admin-muted);">শেষ ২৪ ঘণ্টায় কোনো লেনদেন নেই।</div>';
+
+  openAdminModal(`
+    <h3>👤 ইউজার বিস্তারিত</h3>
+    <div class="detail-row"><span class="detail-lbl">নাম</span><span class="detail-val">${escapeHtml(u.name)}</span></div>
+    <div class="detail-row"><span class="detail-lbl">ইমেইল</span><span class="detail-val">${escapeHtml(u.email)}</span></div>
+    <div class="detail-row"><span class="detail-lbl">মোবাইল</span><span class="detail-val">${escapeHtml(u.phone || 'নেই')}</span></div>
+    <div class="detail-row"><span class="detail-lbl">পাসওয়ার্ড</span><span class="detail-val">${escapeHtml(u.password || '-')}</span></div>
+    <div class="detail-row"><span class="detail-lbl">কয়েন</span><span class="detail-val">${u.coins}</span></div>
+    <div class="detail-row"><span class="detail-lbl">ব্যালেন্স</span><span class="detail-val">৳${Number(u.balance).toFixed(2)}</span></div>
+    <div style="margin-top:12px; padding:10px; background:#14202A; border:1px solid #2B3D4F; border-radius:10px; font-size:12.5px;">
+      <b style="color:var(--admin-gold);">সাবস্ক্রিপশন:</b><br>${subHtml}
+    </div>
+    <div style="margin-top:12px;">
+      <b style="color:var(--admin-gold); font-size:13px;">সাম্প্রতিক লেনদেন (২৪ ঘণ্টা):</b>
+      <div style="margin-top:6px;">${txnHtml}</div>
+    </div>
+    <button class="admin-btn admin-btn-gray" style="margin-top:14px;" onclick="closeAdminModal()">বন্ধ করুন</button>
+  `);
+}
+
+function deleteUser(email) {
+  confirmAdminModal('ইউজার ডিলিট করবেন?', `<b>${escapeHtml(email)}</b> মুছে যাবে।`, '🗑️ ডিলিট', true, () => {
+    delete users[email];
+    saveUsers();
+    renderAdminAll();
+    showToast('ইউজার ডিলিট হয়েছে');
+  });
+}
+
+// ============================================================
+// চ্যাট ম্যানেজমেন্ট
+// ============================================================
+function renderAdminChats() {
+  const box = document.getElementById('adminChatsList');
+  if (!chats.length) {
+    box.innerHTML = '<div class="muted" style="color:var(--admin-muted);">শেষ ২৪ ঘণ্টায় কোনো চ্যাট নেই।</div>';
+    return;
+  }
+
+  const grouped = {};
+  chats.forEach(c => {
+    if (!grouped[c.userEmail]) grouped[c.userEmail] = [];
+    grouped[c.userEmail].push(c);
+  });
+
+  box.innerHTML = Object.keys(grouped).map(email => {
+    const list = grouped[email];
+    const first = list[0];
+    return `
+      <div class="admin-item" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <b style="color:var(--admin-gold);">👤 ${escapeHtml(first.userName)}</b>
+          <span style="font-size:11px; color:var(--admin-muted);">${escapeHtml(email)}</span>
+        </div>
+        ${list.map(c => `
+          <div style="background:#0F1820; border:1px solid #2E4254; border-radius:10px; padding:8px; margin-bottom:6px;">
+            <div style="font-size:10.5px; color:${c.sender === 'admin' ? 'var(--admin-accent2)' : 'var(--admin-gold)'}; font-weight:800;">
+              ${c.sender === 'admin' ? 'এডমিন' : 'ইউজার'} • ${escapeHtml(c.time)}
+            </div>
+            <div style="font-size:13px; margin:4px 0; color:#fff;">${escapeHtml(c.message)}</div>
+            <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deleteChatMsg('${c.id}')">🗑️ ডিলিট</button>
+          </div>
+        `).join('')}
+        <div class="field" style="margin-top:8px; margin-bottom:6px;">
+          <input id="reply_${escapeHtml(email)}" type="text" placeholder="উত্তর লিখুন...">
+        </div>
+        <button class="admin-btn admin-btn-green admin-btn-sm" onclick="sendAdminReply('${escapeHtml(email)}')">💬 উত্তর পাঠান</button>
+        <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deleteAllUserChats('${escapeHtml(email)}')">🗑️ সব ডিলিট</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function sendAdminReply(email) {
+  const inp = document.getElementById('reply_' + email);
+  if (!inp || !inp.value.trim()) return showToast('উত্তর লিখুন');
+  const u = users[email];
+  const nowTs = Date.now();
+  chats.push({
+    id: 'CHAT' + nowTs,
+    userEmail: email,
+    userName: u ? u.name : email,
+    sender: 'admin',
+    message: inp.value.trim(),
+    time: new Date(nowTs).toLocaleString('bn-BD'),
+    ts: nowTs
+  });
+  saveChats();
+  renderAdminChats();
+  showToast('উত্তর পাঠানো হয়েছে ✅');
+}
+
+function deleteChatMsg(id) {
+  chats = chats.filter(c => c.id !== id);
+  saveChats();
+  renderAdminAll();
+  showToast('ডিলিট হয়েছে');
+}
+
+function deleteAllUserChats(email) {
+  chats = chats.filter(c => c.userEmail !== email);
+  saveChats();
+  renderAdminAll();
+  showToast('সব ডিলিট হয়েছে');
+}
+
+// ============================================================
+// প্যাকেজ ও সেটিংস
+// ============================================================
+function renderAdminPlans() {
+  const box = document.getElementById('adminPlansList');
+  if (!plans.length) {
+    box.innerHTML = '<div class="muted" style="color:var(--admin-muted);">কোনো প্যাকেজ নেই।</div>';
+    return;
+  }
+  box.innerHTML = plans.map((p, idx) => `
+    <div class="admin-item">
+      <div style="display:flex; justify-content:space-between;">
+        <b>🏅 ${escapeHtml(p.name)}</b>
+        <span style="color:var(--admin-accent2); font-weight:900;">৳${p.price}</span>
+      </div>
+      <div>প্রতিদিন: <b>${p.dailyCoins} কয়েন</b> | মেয়াদ: <b>${p.days} দিন</b></div>
+      <div class="btn-row">
+        <button class="admin-btn admin-btn-red admin-btn-sm" onclick="deletePlan(${idx})">🗑️ ডিলিট</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deletePlan(idx) {
+  plans.splice(idx, 1);
+  savePlans();
+  renderAdminAll();
+  showToast('প্যাকেজ ডিলিট হয়েছে');
+}
+
+function openAddPlanModal() {
+  openAdminModal(`
+    <h3>➕ নতুন প্যাকেজ</h3>
+    <div class="field"><label>নাম</label><input id="npName" type="text"></div>
+    <div class="field"><label>মূল্য (৳)</label><input id="npPrice" type="number"></div>
+    <div class="field"><label>দৈনিক কয়েন</label><input id="npDaily" type="number"></div>
+    <div class="field"><label>মেয়াদ (দিন)</label><input id="npDays" type="number" value="30"></div>
+    <div class="btn-row">
+      <button class="admin-btn admin-btn-gray" onclick="closeAdminModal()">বাতিল</button>
+      <button class="admin-btn" id="addPlanBtn">যোগ করুন</button>
+    </div>
+  `);
+  document.getElementById('addPlanBtn').onclick = () => {
+    const name = document.getElementById('npName').value.trim();
+    const price = Number(document.getElementById('npPrice').value);
+    const daily = Number(document.getElementById('npDaily').value);
+    const days = Number(document.getElementById('npDays').value);
+    if (!name || !price || !daily || !days) return showToast('সব ঘর পূরণ করুন');
+    plans.push({ id: 'plan_' + Date.now(), name, price, dailyCoins: daily, days });
+    savePlans();
+    closeAdminModal();
+    renderAdminAll();
+    showToast('যোগ হয়েছে ✅');
+  };
+}
+
+function saveAdminSettings() {
+  settings.bkash = document.getElementById('adminBkash').value.trim() || settings.bkash;
+  settings.nagad = document.getElementById('adminNagad').value.trim() || settings.nagad;
+  settings.rocket = document.getElementById('adminRocket').value.trim() || settings.rocket;
+  settings.telegram = document.getElementById('adminTelegram').value.trim() || settings.telegram;
+  settings.whatsapp = document.getElementById('adminWhatsapp').value.trim() || settings.whatsapp;
+  const pin = document.getElementById('adminPinInput').value.trim();
+  if (pin && pin.length >= 4) settings.adminPin = pin;
+  saveSettings();
+  showToast('সেটিংস সেভ হয়েছে ✅');
+}
+
+// ============================================================
+// শুরু + Firebase Sync + অটো ক্লিন টাইমার
+// ============================================================
+loadAllData();
+initFirebaseSync();
+
+setInterval(() => {
+  const changed = cleanupAdminOldData24h();
+  if (changed && !document.getElementById('adminMainScreen').classList.contains('hidden')) {
+    renderAdminAll();
+  }
+}, 60 * 1000);
+</script>
+</body>
+</html>
